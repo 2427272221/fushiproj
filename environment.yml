@@ -1,0 +1,20 @@
+name: fushiproj
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.12
+  - scanpy
+  - squidpy
+  - leidenalg
+  - python-igraph
+  - harmonypy
+  - scrublet
+  - jupyterlab
+  - matplotlib
+  - seaborn
+  - pandas
+  - numpy
+  - scipy
+  - scikit-learn
+  - pip
