@@ -1,0 +1,31 @@
+# 测序数据和大型分析矩阵不进入版本库
+data/raw/*
+!data/raw/.gitkeep
+data/interim/*
+!data/interim/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+*.h5ad
+*.h5
+*.hdf5
+*.zarr/
+*.loom
+*.mtx
+*.fastq
+*.fastq.gz
+*.fq
+*.fq.gz
+
+# Python 和 notebook 临时文件
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# 本地环境和操作系统文件
+.venv/
+.env
+.DS_Store
+Thumbs.db
+
+# 已有的 bulk TCGA 项目不属于本仓库范围，保持原位置且不纳入提交
+tcga-luad-project/
