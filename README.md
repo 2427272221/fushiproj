@@ -1,6 +1,6 @@
 # 肺腺癌单细胞与空间转录组肿瘤微环境图谱
 
-本项目使用公开肺癌数据，构建可复现的单细胞与空间转录组肿瘤微环境图谱。GSE131907 已完成质量控制、标准化、高变基因筛选、PCA 与 Harmony 对比。后续在按样本校正的 30 个 PC 上聚类，再进行细胞类型注释。
+本项目使用公开肺癌数据，构建可复现的单细胞与空间转录组肿瘤微环境图谱。GSE131907 已完成质量控制、标准化、高变基因筛选、PCA、Harmony 对比和 Leiden 聚类。细胞类型注释以分辨率 0.8 的 26 个簇为单位。
 
 ## 数据计划
 
@@ -58,6 +58,12 @@ Seurat v3 高变基因计算依赖 `scikit-misc`，直接依赖已列入 `enviro
 在已激活的环境中，从仓库根目录运行 `jupyter lab notebooks/04_pca_batch.ipynb`。按顺序执行 [Notebook](notebooks/04_pca_batch.ipynb) 会调用 `scripts/` 下的计算和绘图代码。输入需有任务 3 的标准化对象。默认复用本地检查点，可用 `FORCE_RECOMPUTE=True` 全量重算。
 
 对照 [100 个 PC 的肘部图](results/figures/04a_pca_elbow.png)、[PC1–5 载荷表](results/tables/04a_pca_loadings_top20.csv)、[样本与来源](results/figures/04b_umap_comparison_pc030.png)、[作者细胞大类](results/figures/04b_umap_cell_types_pc030.png) 及 [分组诊断表](results/tables/04b_batch_diagnostics_pc030.csv) 后，确定 `N_PCS_KEEP = 30` 和 `USE_HARMONY = True`。任务 4 的本地对象 `data/processed/adata_pca_batch_pc030.h5ad` 保留两套坐标和邻居图。选用 Harmony 的理由及 T/NK 边界变化见[决策记录](notes/decisions.md)。
+
+## 任务 5　Leiden 聚类
+
+在 WSL 环境中从 [Notebook](notebooks/05_clustering.ipynb) 顺序运行三档对比。以 Harmony 校正后的 30 个 PC、15 个邻居和随机种子 0 建图，在同一张图上分别运行分辨率 0.4、0.8、1.2。先检查簇大小、样本组成和全基因表达候选标记，聚类与表达筛查固定后才读取作者注释。事后计算的纯度作为人工选档的辅助信息。
+
+对照[三档 UMAP](results/figures/05_leiden_umap.png)、[逐簇诊断](results/figures/05_cluster_diagnostics.png)与[汇总表](results/tables/05_resolution_summary.csv)后，选定 `SELECTED_RESOLUTION = 0.8`。主列 `obs['leiden']` 与 `obs['leiden_08']` 一致。完整的 96,699 个细胞、29,634 个基因、原始计数、三档标签、Harmony 邻居图及两套坐标均保留在本地 `data/processed/adata_clustered.h5ad`。23、24、25 簇留待单独复核，详见[决策记录](notes/decisions.md)。
 
 ## AnnData 数据结构
 
