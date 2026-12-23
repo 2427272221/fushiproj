@@ -65,6 +65,12 @@ Seurat v3 高变基因计算依赖 `scikit-misc`，直接依赖已列入 `enviro
 
 对照[三档 UMAP](results/figures/05_leiden_umap.png)、[逐簇诊断](results/figures/05_cluster_diagnostics.png)与[汇总表](results/tables/05_resolution_summary.csv)后，选定 `SELECTED_RESOLUTION = 0.8`。主列 `obs['leiden']` 与 `obs['leiden_08']` 一致。完整的 96,699 个细胞、29,634 个基因、原始计数、三档标签、Harmony 邻居图及两套坐标均保留在本地 `data/processed/adata_clustered.h5ad`。23、24、25 簇留待单独复核，详见[决策记录](notes/decisions.md)。
 
+## 任务 6　人工注释与作者对照
+
+在 [06_annotation.ipynb](notebooks/06_annotation.ipynb) 中，从聚类对象读取标准化 X，逐簇做全基因 Wilcoxon 检验。已有相同输入和全基因检验缓存时核对指纹后复用，否则全量重算。[标记复核表](results/tables/06_markers_review.md)和[初版映射](results/tables/06_initial_cluster_annotations.csv)先保存，再读取作者注释。[修订后的人工注释](results/tables/06_cluster_annotations.csv)将簇 3 记为 NK/细胞毒 T 混合簇。本地对象为 `data/processed/adata_annotated.h5ad`。
+
+[逐簇一致率报告](notes/06_agreement.md) · [标记点图](results/figures/06_marker_dotplot.png) · [注释 UMAP](results/figures/06_annotation_umap.png) · [混淆矩阵](results/tables/06_confusion_matrix.csv)
+
 ## AnnData 数据结构
 
 - **X**：细胞 × 基因的表达矩阵。
