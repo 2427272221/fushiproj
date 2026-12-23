@@ -1,6 +1,6 @@
 # 肺腺癌单细胞与空间转录组肿瘤微环境图谱
 
-本项目使用公开肺癌数据，构建可复现的单细胞与空间转录组肿瘤微环境分析流程。环境与仓库准备、GSE131907 数据探查、细胞质量控制以及标准化和高变基因筛选已经完成。下一阶段将继续单细胞表达分析，再处理空间转录组数据。
+本项目使用公开肺癌数据，构建可复现的单细胞与空间转录组肿瘤微环境图谱。GSE131907 已完成质量控制、标准化、高变基因筛选、PCA 与 Harmony 对比。后续在按样本校正的 30 个 PC 上聚类，再进行细胞类型注释。
 
 ## 数据计划
 
@@ -12,7 +12,7 @@
 ## 分析计划
 
 1. **已完成** GSE131907 样本元数据探查，确定肿瘤和正常肺主线子集。
-2. **质控、标准化和高变基因筛选已完成**。主线从 100,217 个细胞保留 96,699 个。QC 对象位于 `data/processed/adata_qc.h5ad`，标准化对象位于 `data/processed/adata_norm.h5ad`，这些大文件不进入 Git。归一化使用每细胞总量 10,000 后 log1p，Seurat v3 基于原始 counts 层标记 3,000 个高变基因，矩阵保留全部 29,634 个基因。后续进行降维、聚类和细胞类型注释。
+2. 主线从 100,217 个细胞保留 96,699 个。QC 对象位于 `data/processed/adata_qc.h5ad`，标准化对象位于 `data/processed/adata_norm.h5ad`，这些大文件不进入 Git。归一化使用每细胞总量 10,000 后 log1p。Seurat v3 基于原始 counts 层标记 3,000 个高变基因，矩阵保留全部 29,634 个基因。仅用高变基因做 PCA，保留未校正和按样本校正的两张邻居图供比较。
 3. 分析重点细胞群的状态和拟时序，并评估细胞间配体—受体通讯。
 4. 处理 Visium 切片，检查空间表达和组织坐标，展示主要免疫细胞的空间分布。
 5. 整理图表、参数和局限性，说明单细胞与空间数据之间可以支持的结论。
@@ -33,7 +33,17 @@ fushiproj/
 
 代码和项目文件放在 D:\fushiproj，WSL2 Ubuntu 中对应 /mnt/d/fushiproj。在 WSL 终端进入项目目录后运行命令。
 
-当前 WSL2 中已安装 Micromamba 2.10.0。先运行 **micromamba create -f environment.yml**，按配置创建环境。创建完成后可用 **micromamba run -n fushiproj python scripts/check_env.py** 运行验证脚本。
+当前 WSL2 中已安装 Micromamba 2.10.0。已有环境在交互式 Bash 中使用 `micromamba activate fushiproj`。如果当前 root 会话没有加载 shell hook，可在该会话运行以下命令。
+
+```bash
+cd /mnt/d/fushiproj
+export MAMBA_ROOT_PREFIX=/root/micromamba
+eval "$(/root/.local/bin/micromamba shell hook --shell bash)"
+micromamba activate fushiproj
+python -c 'import sys; print(sys.executable)'
+```
+
+在新机器上，可用 `micromamba create -f environment.lock.yml` 按已记录的版本创建 Linux 环境，也可用 `environment.yml` 重新解析依赖。创建完成后可用 `micromamba run -n fushiproj python scripts/check_env.py` 运行验证脚本。
 
 验证通过后，运行 **micromamba env export --name fushiproj > environment.lock.yml** 保存实际解析出的完整包版本和构建号。该锁文件记录当前 WSL2 的 Linux-64 环境。
 
@@ -42,6 +52,12 @@ Seurat v3 高变基因计算依赖 `scikit-misc`，直接依赖已列入 `enviro
 任务 0 验证结果：Scanpy 1.12.5、Squidpy 1.8.2、AnnData 0.13.5；PBMC 3k 的 AnnData 形状为 2700 × 32738。
 
 数据初期可以放在 /mnt/d/fushiproj/data。当大矩阵读写速度明显受限时，再把原始数据和中间 .h5ad 文件临时放到 WSL Linux 文件系统，并在决策记录里写明位置与原因。
+
+## 任务 4　PCA 与批次校正对比
+
+在已激活的环境中，从仓库根目录运行 `jupyter lab notebooks/04_pca_batch.ipynb`。按顺序执行 [Notebook](notebooks/04_pca_batch.ipynb) 会调用 `scripts/` 下的计算和绘图代码。输入需有任务 3 的标准化对象。默认复用本地检查点，可用 `FORCE_RECOMPUTE=True` 全量重算。
+
+对照 [100 个 PC 的肘部图](results/figures/04a_pca_elbow.png)、[PC1–5 载荷表](results/tables/04a_pca_loadings_top20.csv)、[样本与来源](results/figures/04b_umap_comparison_pc030.png)、[作者细胞大类](results/figures/04b_umap_cell_types_pc030.png) 及 [分组诊断表](results/tables/04b_batch_diagnostics_pc030.csv) 后，确定 `N_PCS_KEEP = 30` 和 `USE_HARMONY = True`。任务 4 的本地对象 `data/processed/adata_pca_batch_pc030.h5ad` 保留两套坐标和邻居图。选用 Harmony 的理由及 T/NK 边界变化见[决策记录](notes/decisions.md)。
 
 ## AnnData 数据结构
 
