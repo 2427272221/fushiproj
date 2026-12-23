@@ -1,0 +1,5 @@
+stage,n_cells,pct_of_initial
+before_qc,100217,100.0
+pass_three_thresholds,96984,96.77400041909058
+scrublet_predicted_doublets,292,0.2913677320215133
+after_all_filters,96699,96.48961752995999
