@@ -390,6 +390,7 @@ dependencies:
   - scikit-build-core=1.2.1=pyhcb39dcd_0
   - scikit-image=0.26.0=np2py312hd613345_1
   - scikit-learn=1.10.0=np2py312h91ec553_0
+  - scikit-misc=0.5.3=py312hc3447ac_0
   - scipy=1.18.1=py312he827f4e_5
   - scrublet=0.2.3=pyh5e36f6f_1
   - scverse-misc=0.1.10=pyhc364b38_0

@@ -1,0 +1,9 @@
+Notebook: /mnt/d/fushiproj/notebooks/03_normalize_hvg.ipynb
+Shared HVGs: 2000
+Overlap 2000 containment: 100.00%
+Overlap 3000 containment: 66.67%
+Jaccard: 66.67%
+3000 HVG mitochondrial: 1 (0.03%)
+3000 HVG ribosomal: 3 (0.10%)
+Top20 2000: IGLC2, IGLC3, SCGB1A1, IGHG3, IGHA1, SCGB3A1, IGHG1, IGHG4, IGHA2, JCHAIN, BPIFB1, CCL21, IGHM, HBB, IGHG2, IGKC, HBA2, CCL17, NTS, HP
+Top20 3000: IGLC2, IGLC3, SCGB1A1, IGHG3, IGHA1, SCGB3A1, IGHG1, IGHG4, IGHA2, JCHAIN, BPIFB1, CCL21, IGHM, HBB, IGHG2, IGKC, HBA2, CCL17, NTS, HP
