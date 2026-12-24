@@ -113,7 +113,7 @@ notebook = {
     "cells": cells,
     "metadata": {
         "kernelspec": {"display_name": "Python 3 (task10)", "language": "python", "name": "python3"},
-        "language_info": {"name": "python", "version": "3.11"},
+        "language_info": {"name": "python", "version": "3.12.16"},
     },
     "nbformat": 4,
     "nbformat_minor": 5,
