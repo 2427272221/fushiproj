@@ -1,0 +1,119 @@
+{
+  "versions": {
+    "liana": "2.1.2",
+    "anndata": "0.13.5",
+    "scanpy": "1.12.5",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scipy": "1.18.1",
+    "mudata": "0.4.2"
+  },
+  "gene_aliases": {
+    "FIGF": "VEGFD"
+  },
+  "liana_parameters": {
+    "expr_prop": 0.1,
+    "min_cells": 5,
+    "n_perms": null,
+    "consensus_opts": [
+      "Magnitude"
+    ],
+    "aggregate_method": "rra",
+    "use_raw": false,
+    "n_jobs": 1,
+    "seed": 0
+  },
+  "resource_n": 4782,
+  "resource_sources": {
+    "consensus": 3559,
+    "cellphonedb|consensus": 1061,
+    "cellphonedb": 162
+  },
+  "resource_sha256": "289e40e5d39bf00bb56aa30a29a23c6256cc55cfb7b10b98c681a5a7830f2cf8",
+  "runs": {
+    "all": {
+      "n_cells": 96595,
+      "n_samples": 26,
+      "n_rows": 47677,
+      "n_lr": 1624,
+      "columns": [
+        "source",
+        "target",
+        "ligand",
+        "receptor",
+        "limiting_ligand",
+        "limiting_receptor",
+        "ligand_means",
+        "receptor_means",
+        "ligand_props",
+        "receptor_props",
+        "lr_means",
+        "expr_prod",
+        "scaled_weight",
+        "lr_logfc",
+        "spec_weight",
+        "lrscore",
+        "magnitude_rank",
+        "resource",
+        "rank_position",
+        "rank_percentile"
+      ]
+    },
+    "tumor": {
+      "n_cells": 54607,
+      "n_samples": 15,
+      "n_rows": 47669,
+      "n_lr": 1588,
+      "columns": [
+        "source",
+        "target",
+        "ligand",
+        "receptor",
+        "limiting_ligand",
+        "limiting_receptor",
+        "ligand_means",
+        "receptor_means",
+        "ligand_props",
+        "receptor_props",
+        "lr_means",
+        "expr_prod",
+        "scaled_weight",
+        "lr_logfc",
+        "spec_weight",
+        "lrscore",
+        "magnitude_rank",
+        "resource",
+        "rank_position",
+        "rank_percentile"
+      ]
+    },
+    "normal": {
+      "n_cells": 41988,
+      "n_samples": 11,
+      "n_rows": 43757,
+      "n_lr": 1460,
+      "columns": [
+        "source",
+        "target",
+        "ligand",
+        "receptor",
+        "limiting_ligand",
+        "limiting_receptor",
+        "ligand_means",
+        "receptor_means",
+        "ligand_props",
+        "receptor_props",
+        "lr_means",
+        "expr_prod",
+        "scaled_weight",
+        "lr_logfc",
+        "spec_weight",
+        "lrscore",
+        "magnitude_rank",
+        "resource",
+        "rank_position",
+        "rank_percentile"
+      ]
+    }
+  }
+}

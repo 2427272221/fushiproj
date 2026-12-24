@@ -1,0 +1,17 @@
+kind,label,clusters
+CD4_T,CD4 T,0
+CD8_T,CD8 细胞毒 T,1
+NK_T_mixed,NK/细胞毒 T 混合簇,3
+Treg,Treg,9
+B_lineage,B 谱系,"7,15"
+Macrophage,巨噬细胞,"2,4,16"
+Inflam_mono,炎症单核细胞,8
+DC,树突状细胞,"12,22"
+Mast,肥大细胞,11
+Tumor_epi,肿瘤上皮（工作注释）,5
+AT2,AT2,6
+AT1,AT1,18
+Airway_epi,气道上皮,"17,20"
+Stromal,间质（成纤维/平滑肌）,"10,19"
+Endothelial,内皮细胞,"14,21"
+Cycling,增殖状态（跨谱系）,13
