@@ -1,0 +1,3 @@
+space,n_leiden_clusters_r0p8,n_marker_defined_nk,best_nk_cluster,best_cluster_n_cells,best_cluster_n_marker_nk,nk_purity_pct,marker_nk_recall_pct,nk_f1,best_cluster_n_samples,best_cluster_largest_sample_pct,sample_mixing_pass,same_sample_neighbor_weight_all_pct,same_sample_neighbor_weight_marker_nk_pct,marker_nk_sample_entropy_norm
+uncorrected,13,8336,1,5197,4714,90.706177,56.549904,0.69666741,26,19.395805,True,51.618709,49.795465,0.86142814
+harmony,9,8336,0,8191,7360,89.854719,88.291747,0.89066376,26,16.151874,True,11.939104,14.985445,0.86142814

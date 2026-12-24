@@ -1,6 +1,6 @@
 # 肺腺癌单细胞与空间转录组肿瘤微环境图谱
 
-本项目使用公开肺癌数据，构建可复现的单细胞与空间转录组肿瘤微环境图谱。GSE131907 已完成质量控制、标准化、高变基因筛选、PCA、Harmony 对比和 Leiden 聚类。细胞类型注释以分辨率 0.8 的 26 个簇为单位。
+本项目使用公开肺癌数据，构建可复现的单细胞与空间转录组肿瘤微环境图谱。GSE131907 已完成质量控制、标准化、高变基因筛选、PCA、Harmony 对比、Leiden 聚类和人工注释。任务 8 在 T/NK 子集中完成亚聚类、13 簇注释及患者内配对组成比较。
 
 ## 数据计划
 
@@ -70,6 +70,16 @@ Seurat v3 高变基因计算依赖 `scikit-misc`，直接依赖已列入 `enviro
 在 [06_annotation.ipynb](notebooks/06_annotation.ipynb) 中，从聚类对象读取标准化 X，逐簇做全基因 Wilcoxon 检验。已有相同输入和全基因检验缓存时核对指纹后复用，否则全量重算。[标记复核表](results/tables/06_markers_review.md)和[初版映射](results/tables/06_initial_cluster_annotations.csv)先保存，再读取作者注释。[修订后的人工注释](results/tables/06_cluster_annotations.csv)将簇 3 记为 NK/细胞毒 T 混合簇。本地对象为 `data/processed/adata_annotated.h5ad`。
 
 [逐簇一致率报告](notes/06_agreement.md) · [标记点图](results/figures/06_marker_dotplot.png) · [注释 UMAP](results/figures/06_annotation_umap.png) · [混淆矩阵](results/tables/06_confusion_matrix.csv)
+
+## 任务 8　T/NK 子集亚聚类
+
+在 [任务 8 notebook](notebooks/08_tnk_subcluster.ipynb) 中提取原簇 0、1、3、9，以原始计数重选 2,000 个高变基因，计算 50 PC，并以 20 PC 比较未校正与 Harmony 空间。两者都通过样本混合检查，按预设 NK 纯度判据选择未校正空间，详见[空间比较](notes/08_space_decision.md)。Leiden 0.8 粒度适中，原簇 3 的主要去向跨档稳定，选作主分析，1.0 作敏感性分析。
+
+[定版报告](notes/08_annotation_review.md)列出 13 簇注释、每簇 Top 20、原簇 3 跨档去向和组成结果。[注释映射](results/tables/08_subcluster_annotations.csv)写入本地 `adata_tnk.h5ad` 的 `obs["tnk_subtype_r0p8"]`。对象保留全部 39,861 个细胞，`obs["tnk_composition_included"]` 标记组成分析纳入的 39,854 个细胞。排除同一批 7 个细胞后，两支 NK 和细胞毒 T 在 10/10 对患者中 CLR 下降，Treg 在 10/10 对中上升。簇 10 定名为先天淋巴细胞样（ILC/γδ T 候选），其相对富集作为稀有群候选发现报告。
+
+[排除后的定版检验](results/tables/08_paired_clr_excluding_7.csv)可由 `python scripts/review_tnk_annotations.py` 从对象复算。复现配对计算需本地任务 7 的样本表 `results/tables/07_samples.csv`（sample、patient、origin）及配对表 `results/tables/07_patient_pairs.csv`（patient、normal、tumor）。用 `python scripts/validate_tnk_outputs.py` 独立核对逐细胞标签、逐样本分母、配对数值和 BH 校正。
+
+[三档簇数](results/tables/08_resolution_summary.csv) · [每簇 Top 20 标记](results/tables/08_markers_top20.csv) · [簇 3 去向及 CD3D 检出率](results/tables/08_original_cluster3_destinations.csv) · [排除前的配对对照](results/tables/08_composition_paired_clr.csv) · [逐样本组成](results/tables/08_sample_composition.csv) · [Harmony 对照图](results/figures/08_harmony_vs_uncorrected.png) · [三档 UMAP](results/figures/08_tnk_umap_resolutions_uncorrected.png)
 
 ## AnnData 数据结构
 

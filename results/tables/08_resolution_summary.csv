@@ -1,0 +1,4 @@
+space,resolution,n_clusters,n_cells,min_cells,median_cells,max_cells
+uncorrected,0.6,10,39861,979,3598,7030
+uncorrected,0.8,13,39861,7,3347,5767
+uncorrected,1,17,39861,7,2001,5145
