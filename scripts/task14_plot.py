@@ -1,9 +1,11 @@
 """任务 14。只用汇总数据绘制三队列效应对照图，不读取患者明细。"""
 from pathlib import Path
 import os
+import warnings
 import matplotlib as mpl
 
 mpl.use("Agg")
+warnings.filterwarnings("error", message="Glyph .* missing from font.*")
 import matplotlib.pyplot as plt
 from matplotlib.font_manager import FontProperties
 import numpy as np
@@ -42,8 +44,7 @@ def q_text(q):
     if q >= .001:
         return f"{q:.5f}".rstrip("0")
     exp = int(np.floor(np.log10(q)))
-    sup = str(exp).translate(str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹"))
-    return f"{q/10**exp:.2f} × 10{sup}"
+    return f"{q/10**exp:.2f} × 10$^{{{exp}}}$"
 
 
 primary = data.loc["GSE154826"]
@@ -89,7 +90,7 @@ for i, (target, name, direction) in enumerate([("Treg", "Treg", "预期升高"),
         label(1295, yy, f"{k}/{n}  ({k/n:.1%})", 18, color, focus, "center", right=1386)
     line(54, y+165, 1386, y+165)
 
-label(54, 811, "绿色行为主复现队列。GSE131907 为原队列，UKIM-V 为补充队列。横线连接零点与中位数，线长表示效应大小。", 17, muted)
+label(54, 811, "绿色高亮标示主复现队列。GSE131907 为原队列，UKIM-V 为补充队列。横线连接零点与中位数，线长表示效应大小。", 17, muted)
 label(54, 850, "四组分包括 Treg、NK、B 谱系（含浆细胞）和其余。每个队列分别做双侧精确 Wilcoxon 符号秩检验，对三项目标做 BH 校正。", 17, muted)
 label(54, 889, "主队列多数样本经过免疫富集。NK 按作者精细标签定义，排除 NK 样 T 细胞。结果仅反映回收细胞中的相对组成。", 17, muted)
 
