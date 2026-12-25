@@ -1,0 +1,190 @@
+{
+  "seed": 11,
+  "versions": {
+    "cell2location": "0.1.5",
+    "scvi-tools": "1.5.3",
+    "pyro-ppl": "1.9.1",
+    "torch": "2.15.0",
+    "anndata": "0.13.5",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2"
+  },
+  "cuda_available": false,
+  "threads": 2,
+  "purpose": "runtime and memory only; no convergence or biological interpretation",
+  "api": {
+    "reference_train": "(self, max_epochs: Optional[int] = None, batch_size: int = 2500, train_size: float = 1, lr: float = 0.002, **kwargs)",
+    "spatial_train": "(self, max_epochs: int = 30000, batch_size: int = None, train_size: float = 1, lr: float = 0.002, num_particles: int = 1, scale_elbo: float = 1.0, **kwargs)",
+    "reference_export": "(self, adata, sample_kwargs: Optional[dict] = None, export_slot: str = 'mod', add_to_varm: list = ['means', 'stds', 'q05', 'q95'], scale_average_detection: bool = True, use_quantiles: bool = False)"
+  },
+  "reference_samples": 26,
+  "reference_subset": {
+    "shape": [
+      3200,
+      11570
+    ],
+    "epochs": 3,
+    "batch_size": 256,
+    "history": [
+      {
+        "epoch": 1,
+        "seconds": 13.98056419799832,
+        "steps": 13,
+        "peak_rss_gib": 1.0867881774902344,
+        "loss": 26931596.0
+      },
+      {
+        "epoch": 2,
+        "seconds": 11.822048897003697,
+        "steps": 13,
+        "peak_rss_gib": 1.0884132385253906,
+        "loss": 26797298.0
+      },
+      {
+        "epoch": 3,
+        "seconds": 12.941789543001505,
+        "steps": 13,
+        "peak_rss_gib": 1.0886421203613281,
+        "loss": 26564684.0
+      }
+    ],
+    "metric": "elbo_train",
+    "steady_epoch_median_s": 12.381919220002601,
+    "steady_step_median_s": 0.9524553246155847,
+    "elapsed_seconds": 40.2274036710005,
+    "seconds_per_epoch": 13.409134557000167,
+    "peak_rss_gib": 1.0886421203613281,
+    "first_loss": 26931596.0,
+    "last_loss": 26564684.0,
+    "loss_finite": true,
+    "convergence_assessed": false
+  },
+  "reference_export_seconds": 0.7892792370039388,
+  "benchmark_only_prior": {
+    "N_cells_per_location": 15,
+    "detection_alpha": 20
+  },
+  "spatial_subset": {
+    "shape": [
+      512,
+      11570
+    ],
+    "epochs": 12,
+    "batch_size": 128,
+    "history": [
+      {
+        "epoch": 1,
+        "seconds": 2.917803713004105,
+        "steps": 4,
+        "peak_rss_gib": 1.093017578125,
+        "loss": 14408907.0
+      },
+      {
+        "epoch": 2,
+        "seconds": 4.470199422001315,
+        "steps": 4,
+        "peak_rss_gib": 1.093017578125,
+        "loss": 14324848.0
+      },
+      {
+        "epoch": 3,
+        "seconds": 2.4852821589956875,
+        "steps": 4,
+        "peak_rss_gib": 1.093017578125,
+        "loss": 14206130.0
+      },
+      {
+        "epoch": 4,
+        "seconds": 3.3015454489941476,
+        "steps": 4,
+        "peak_rss_gib": 1.093017578125,
+        "loss": 14057113.0
+      },
+      {
+        "epoch": 5,
+        "seconds": 6.713770209003997,
+        "steps": 4,
+        "peak_rss_gib": 1.093017578125,
+        "loss": 14029407.0
+      },
+      {
+        "epoch": 6,
+        "seconds": 4.823452151998936,
+        "steps": 4,
+        "peak_rss_gib": 1.093017578125,
+        "loss": 13864469.0
+      },
+      {
+        "epoch": 7,
+        "seconds": 2.110485745994083,
+        "steps": 4,
+        "peak_rss_gib": 1.093017578125,
+        "loss": 13791817.0
+      },
+      {
+        "epoch": 8,
+        "seconds": 1.9547413710024557,
+        "steps": 4,
+        "peak_rss_gib": 1.093017578125,
+        "loss": 13623328.0
+      },
+      {
+        "epoch": 9,
+        "seconds": 2.4896794079977553,
+        "steps": 4,
+        "peak_rss_gib": 1.093017578125,
+        "loss": 13577286.0
+      },
+      {
+        "epoch": 10,
+        "seconds": 3.8023323449961026,
+        "steps": 4,
+        "peak_rss_gib": 1.093017578125,
+        "loss": 13475208.0
+      },
+      {
+        "epoch": 11,
+        "seconds": 4.891138136998052,
+        "steps": 4,
+        "peak_rss_gib": 1.093017578125,
+        "loss": 13359580.0
+      },
+      {
+        "epoch": 12,
+        "seconds": 5.0968519679954625,
+        "steps": 4,
+        "peak_rss_gib": 1.093017578125,
+        "loss": 13238116.0
+      }
+    ],
+    "metric": "elbo_train",
+    "steady_epoch_median_s": 3.8023323449961026,
+    "steady_step_median_s": 0.9505830862490257,
+    "elapsed_seconds": 46.27579046499886,
+    "seconds_per_epoch": 3.8563158720832384,
+    "peak_rss_gib": 1.093017578125,
+    "first_loss": 14408907.0,
+    "last_loss": 13238116.0,
+    "loss_finite": true,
+    "convergence_assessed": false
+  },
+  "full_epoch_s": {
+    "reference": 360.028112704691,
+    "spatial": 29.468075673719795
+  },
+  "estimated_runtime_hours": {
+    "reference_250": 25.001952271159098,
+    "spatial_30000": 245.56729728099828,
+    "sum": 270.5692495521574
+  },
+  "runtime_estimate_caveat": "按预热后每轮耗时中位数和每轮批次数外推。未计导出和收敛延长，整批训练用时与全量内存未实测。",
+  "subset_export": {
+    "shape": [
+      512,
+      16
+    ],
+    "nonnegative": true,
+    "max_fraction_error": 3.3306690738754696e-16,
+    "process_peak_gib": 1.093017578125
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "full": {
+    "post_update_loss": -0.6755967233846493,
+    "delta_last_logged": 1.4586183871845293e-07,
+    "post_update_kl": 5.131917884670833e-05,
+    "post_update_cosine": 0.675648042563496,
+    "min_weight": 3.0853327722e-06,
+    "row_error_csv": 1.7430501486614958e-12
+  },
+  "validation": {
+    "post_update_loss": -0.6750245634694488,
+    "delta_last_logged": 2.0099930908568098e-07,
+    "post_update_kl": 5.047070184462183e-05,
+    "post_update_cosine": 0.6750750341712934,
+    "min_weight": 3.24997209279e-06,
+    "row_error_csv": 2.0553558854885523e-12
+  },
+  "heldout": 1761,
+  "random": 1731,
+  "markers": 30,
+  "train_depth_min": 21
+}

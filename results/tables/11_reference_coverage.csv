@@ -1,0 +1,17 @@
+kind,cells
+CD4_T,15478
+CD8_T,10958
+NK_T_mixed,10043
+Treg,3382
+B_lineage,5580
+Macrophage,18993
+Inflam_mono,4073
+DC,2561
+Mast,2847
+Tumor_epi,7920
+AT2,5672
+AT1,713
+Airway_epi,1233
+Stromal,3402
+Endothelial,2008
+Cycling,1732

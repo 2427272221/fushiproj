@@ -1,0 +1,113 @@
+{
+  "dataset": "Human Lung Cancer (FFPE), CytAssist, Squamous Cell Carcinoma, D1",
+  "official_page": "https://www.10xgenomics.com/datasets/human-lung-cancer-ffpe-2-standard",
+  "reference_shape": [
+    96699,
+    29634
+  ],
+  "reference_included_cells": 96595,
+  "reference_types": 16,
+  "counts_nonnegative_integer": true,
+  "spatial_shape": [
+    3858,
+    18082
+  ],
+  "all_array_spots": 4992,
+  "tissue_spots": 3858,
+  "tissue_spot_fraction": 0.7728365384615384,
+  "detected_genes": 18063,
+  "feature_types": {
+    "Gene Expression": 18085
+  },
+  "original_feature_metrics": {
+    "genes_detected": 18066,
+    "median_umi": 13633.0,
+    "median_genes": 6174.0
+  },
+  "official_summary_median_umi": 13991,
+  "matrix_minus_official_median_umi": -358.0,
+  "official_original_feature_shape": [
+    3858,
+    18085
+  ],
+  "duplicate_symbol_rows": 6,
+  "median_umi": 13633.0,
+  "median_genes": 6174.0,
+  "umi_quantiles": {
+    "min": 26.0,
+    "q05": 1900.5000000000002,
+    "q25": 5287.5,
+    "q50": 13633.0,
+    "q75": 28256.75,
+    "q95": 51887.549999999996,
+    "max": 102038.0
+  },
+  "genes_quantiles": {
+    "min": 26.0,
+    "q05": 1510.85,
+    "q25": 3448.0,
+    "q50": 6174.0,
+    "q75": 8475.0,
+    "q95": 10184.749999999998,
+    "max": 11605.0
+  },
+  "shared_all_features": 16748,
+  "shared_detected_genes": 16734,
+  "fraction_detected_spatial_genes_matched": 0.9264241820295632,
+  "fraction_spatial_umis_matched": 0.9705431309376473,
+  "reference_filtered_shared_genes": 11570,
+  "reference_benchmark_shape": [
+    3200,
+    11570
+  ],
+  "images_wh": {
+    "aligned_fiducials.jpg": [
+      3000,
+      3000
+    ],
+    "aligned_tissue_image.jpg": [
+      6000,
+      4949
+    ],
+    "cytassist_image.tiff": [
+      3000,
+      3000
+    ],
+    "detected_tissue_image.jpg": [
+      3000,
+      3000
+    ],
+    "tissue_hires_image.png": [
+      2000,
+      1650
+    ],
+    "tissue_lowres_image.png": [
+      600,
+      495
+    ]
+  },
+  "scalefactors": {
+    "regist_target_img_scalef": 0.16836435,
+    "tissue_hires_scalef": 0.056121446,
+    "tissue_lowres_scalef": 0.016836435,
+    "fiducial_diameter_fullres": 384.18505640709947,
+    "spot_diameter_fullres": 256.12337093806633
+  },
+  "hires_xy_min": [
+    242.22016093599998,
+    129.808904598
+  ],
+  "hires_xy_max": [
+    1464.040161802,
+    1505.45778895
+  ],
+  "coordinates_in_image_bounds": true,
+  "visual_alignment_review": "人工复核见 notes/11_spatial_preflight.md",
+  "files_sha256": {
+    "filtered_feature_bc_matrix.h5": "2a50f60f7ecd86cb9fbb9d55cb89f9c7d938b3951f082b01bc81acf036642cbf",
+    "spatial.tar.gz": "cd636c52be5493031d3f58e56162906acdec16ab711f6d8cd05d18d315cc76e0",
+    "web_summary.html": "815d9ddfd0704c675b0c85f8bc6304cb0122b68c4a8020553dd1e0c390617891",
+    "metrics_summary.csv": "ec7bf5b11dfad0d88b14d3688339e67f9743b03dcf8ec2d82f39f9366626b970"
+  },
+  "metrics_csv_median_umi": 13633.0
+}

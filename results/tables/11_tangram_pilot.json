@@ -1,0 +1,41 @@
+{
+  "stage": "pilot",
+  "versions": {
+    "tangram-sc": "1.0.4",
+    "scanpy": "1.12.5",
+    "anndata": "0.13.5",
+    "torch": "2.15.0",
+    "scipy": "1.18.1",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2"
+  },
+  "genes": 11570,
+  "spots": 3858,
+  "classes": 16,
+  "cells": 96595,
+  "threads": 4,
+  "mode": "clusters",
+  "seed": 11,
+  "epochs": 10,
+  "learning_rate": 0.1,
+  "scale": true,
+  "density_prior": "rna_count_based",
+  "lambda_d": 1,
+  "lambda_g1": 1,
+  "lambda_g2": 0,
+  "lambda_r": 0,
+  "elapsed_s": 82.43205967899848,
+  "peak_rss_gib": 2.276775360107422,
+  "median_epoch_s": 6.738407885997731,
+  "epoch_s_iqr": [
+    6.427432710002904,
+    6.781492623998929
+  ],
+  "predicted_1000_epochs_minutes": 112.30679809996218,
+  "first_loss": 0.0036443471908569336,
+  "last_loss": -0.5369185954332352,
+  "first_cosine": 0.43300867080688477,
+  "last_cosine": 0.606998085975647,
+  "last_50_change": 0.5405629426240921,
+  "row_error": 6.661338147750939e-16
+}

@@ -1,0 +1,57 @@
+{
+  "stage": "audit",
+  "versions": {
+    "tangram-sc": "1.0.4",
+    "scanpy": "1.12.5",
+    "anndata": "0.13.5",
+    "torch": "2.15.0",
+    "scipy": "1.18.1",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2"
+  },
+  "genes": 11570,
+  "spots": 3858,
+  "classes": 16,
+  "cells": 96595,
+  "threads": 4,
+  "mode": "clusters",
+  "seed": 11,
+  "epochs": 10,
+  "learning_rate": 0.1,
+  "scale": true,
+  "density_prior": "rna_count_based",
+  "lambda_d": 1,
+  "lambda_g1": 1,
+  "lambda_g2": 0,
+  "lambda_r": 0,
+  "elapsed_s": 53.354028900997946,
+  "peak_rss_gib": 2.4461135864257812,
+  "median_epoch_s": 0.12151645649646525,
+  "epoch_s_iqr": [
+    0.1077050789972418,
+    0.1239561667534872
+  ],
+  "predicted_1000_epochs_minutes": 2.0252742749410877,
+  "first_loss": 0.0036443471908569336,
+  "last_loss": -0.5369184985756874,
+  "first_cosine": 0.43300867080688477,
+  "last_cosine": 0.6069979667663574,
+  "last_50_change": 0.5405628457665443,
+  "row_error": 6.661338147750939e-16,
+  "loss_implementation": "gram",
+  "checks": [
+    {
+      "epoch": 1,
+      "loss_delta": 0.0,
+      "max_grad_delta": 1.862645149230957e-09,
+      "relative_grad_l2": 1.5636466343948996e-07
+    },
+    {
+      "epoch": 10,
+      "loss_delta": 1.1920928955078125e-07,
+      "max_grad_delta": 1.4551915228366852e-10,
+      "relative_grad_l2": 2.0991380722534814e-07
+    }
+  ],
+  "max_native_trajectory_delta": 9.685731261477315e-08
+}

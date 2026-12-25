@@ -1,0 +1,9 @@
+stage,scale,focal,n,spearman,partial_spearman
+full,same,Treg,3858,0.1026434127,0.02805365536
+full,same,NK_T_mixed,3858,0.4676011307,0.2902837687
+full,neighbor,Treg,3858,0.1135254817,-0.005076898089
+full,neighbor,NK_T_mixed,3858,0.4484813385,0.2331632331
+validation,same,Treg,3858,0.081677271,0.01568574052
+validation,same,NK_T_mixed,3858,0.4659952055,0.2946351957
+validation,neighbor,Treg,3858,0.0910424549,-0.01602446586
+validation,neighbor,NK_T_mixed,3858,0.449993512,0.2421678356
