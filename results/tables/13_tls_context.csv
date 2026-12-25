@@ -1,0 +1,5 @@
+stage,side,n,median_training_umi,b_any,cd3d,b_and_cd3d,b_and_cxcl13,b_and_cd3d_and_cxcl13,cd3d_largest_component
+validation,in,142,5567.5,104,42,32,29,14,6
+validation,out,3716,10900.5,594,825,195,173,83,78
+full,in,141,5551,105,44,35,30,16,9
+full,out,3717,10904,593,823,192,172,81,78

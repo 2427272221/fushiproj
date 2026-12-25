@@ -1,0 +1,2 @@
+resolution,cluster,n_cells,n_samples,largest_sample_n,n_in_r08_treg,CD4_n,CXCL13_n,CXCR6_n,CXCR5_n,BCL6_n,ICOS_n,PDCD1_n,FOXP3_n,CD4_and_CXCL13_n,CXCL13_and_CXCR6_n,CD4_and_CXCL13_and_CXCR6_n,n_pairs,b_median_delta_clr,b_n_increasing,both_increasing,spearman_rho,p_two_sided_exact,n_permutations
+1,14,810,25,442,737,212,370,362,7,23,391,235,8,111,177,59,10,2.058334916,10,9,-0.9151515152,0.0005329585538,3628800
