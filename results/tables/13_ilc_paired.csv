@@ -1,0 +1,3 @@
+space,resolution_key,n_pairs,n_samples_used,normal_median_pct,tumor_median_pct,median_delta_clr_tumor_minus_normal,n_pairs_positive_clr,wilcoxon_w,p_value,q_bh,bh_family_size,cluster,n_cells,n_samples_nonzero,largest_sample_n,n_tnk_included,normal_n_cells,normal_median_cells,normal_n_zero,normal_n_under_5,tumor_n_cells,tumor_median_cells,tumor_n_zero,tumor_n_under_5
+uncorrected,leiden_tnk_uncorrected_r0p8,10,20,0.2711426609,0.5093245849,0.7937210722,9,3,0.009765625,0.01953125,12,10,201,24,49,39854,46,4.5,1,5,134,10,0,2
+uncorrected,leiden_tnk_uncorrected_r1p0,10,20,0.1336783691,1.134683815,1.645015876,9,1,0.00390625,0.01041666667,16,14,810,25,442,39854,31,1.5,1,8,708,10.5,0,2
