@@ -34,3 +34,14 @@
 **独立性按取材来源判断。** [Salcher 等的资源表与方法](https://pmc.ncbi.nlm.nih.gov/articles/PMC9767679/)把 Kim 和 Leader 分别追溯到 GSE131907 和 GSE154826。[Kim 等](https://pmc.ncbi.nlm.nih.gov/articles/PMC7210975/)为韩国 Samsung Medical Center 队列。[Leader 等](https://pmc.ncbi.nlm.nih.gov/articles/PMC8728963/)和 [GEO 设计说明](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE154826&targ=self&form=text&view=full)均说明肿瘤和未受累肺来自纽约 Mount Sinai 同次手术。两研究在图谱中带前缀的患者和样本键均无交集，独立性的主要依据是原始研究、采集医院和入组来源。未将整个整合图谱算作新队列。
 
 **注释的独立性有限。** 使用图谱作者发布的 `ann_fine`。Leader 是扩展集，作者用 scArches 投射至包含 Kim 的核心图谱，再按邻居投票转移标签。样本独立，但注释流程共享参考，不能据此声称盲法独立注释或原始 Leader 团队手工标注。
+
+## 选定队列和锁定规则（计算前）
+
+**主判定仅用 GSE154826 的 24 对。** 三项配对 ΔCLR 中位数必须同时满足 Treg > 0、NK < 0、B 谱系 > 0，且这三项中至少两项的双侧 BH q < 0.05。使用未舍入值。其他分析无权替代主队列或补足显著项。
+
+- [原始样本注释表](https://ftp.ncbi.nlm.nih.gov/geo/series/GSE154nnn/GSE154826/suppl/GSE154826_sample_annots.csv.gz)限人源 LUAD 肿瘤与正常肺，30 位患者中 24 位可配对。LuCA 中纳入的 62 份样本均按样本号、患者号和组织与 GEO 匹配，31 份肿瘤和 31 份邻近肺共 198,390 个细胞。GEO 与图谱的入组患者集合一致。仅使用图谱实际收录的单细胞，不用 GEO 中额外的文库补数。
+- 患者内两侧的制备方式匹配。19 对用 CD45 阳性磁珠，4 对用 CD45 阳性分选，1 对兼有去死细胞及 CD2 富集文库。主分析保留全部 24 对，同侧先合计，形成 48 个患者与组织组合。另限 23 对 CD45 富集样本作敏感性分析。免疫富集会改变“其余”的组成，主分析反映回收细胞中的相对组成。
+- 再用 [UKIM-V 的 12 对 LUAD](https://pmc.ncbi.nlm.nih.gov/articles/PMC9767679/) 单独检查制备差异。Innsbruck 队列取距肿瘤超过 5 cm 的肺组织作对照，方法记载组织消化、过滤与红细胞裂解，未列 CD45 阳性富集。两批共 24 份样本、86,386 个细胞，与 Kim 和 Leader 来源不同。只作补充，不跨队列合并。
+- 原队列沿用任务 7 的手术配对和有效细胞范围（10 对、77,858 个细胞，去掉待复核簇 23–25），重新用 Kim 作者标签构建四组分。Treg 和 NK 严格取 `Cell_subtype` 中的 `Treg` 和 `NK`，B 谱系取 `Cell_type = B lymphocytes`，含浆细胞和该大类内未进一步分型者。余下全入其余，亚型缺失不删细胞。
+- **NK 口径**。Kim 粗标签 `NK cells` 中有作者细分为细胞毒 CD8 T 的细胞，也有粗标 T 的细胞被细分为 NK。因此采用上述精细标签。LuCA 计入 `NK cell` 及 `NK cell dividing`，不计 `T cell NK-like`。这和任务 7 的 NK/细胞毒 T 混合簇、任务 8 的 T/NK 内部亚簇都不同。LuCA 的 Treg 取 `T cell regulatory`，B 谱系合并 B、浆细胞及各自分裂态。完整规则见[逐标签映射表](../results/tables/14_annotation_mapping.csv)。
+- 各患者每种组织内先把四项计数除以总和。沿用任务 7 乘法替零，每个零替为最小正比例的一半 δ，所有正比例同乘 1 − 零项数 × δ。CLR 为各项自然对数减四项对数均值。双侧符号秩检验去除零差，对并列绝对值用平均秩，按所有正负号组合求精确尾概率。每套分析各自对三项做 BH。患者同向率与三项目标中同向的项数分别报告。

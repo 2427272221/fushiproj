@@ -1,0 +1,111 @@
+﻿source,author_field,broad,label,component
+GSE131907,Cell_type + Cell_subtype,B lymphocytes,Follicular B cells,B_lineage
+GSE131907,Cell_type + Cell_subtype,B lymphocytes,GC B cells in the DZ,B_lineage
+GSE131907,Cell_type + Cell_subtype,B lymphocytes,GC B cells in the LZ,B_lineage
+GSE131907,Cell_type + Cell_subtype,B lymphocytes,GrB-secreting B cells,B_lineage
+GSE131907,Cell_type + Cell_subtype,B lymphocytes,MALT B cells,B_lineage
+GSE131907,Cell_type + Cell_subtype,B lymphocytes,Plasma cells,B_lineage
+GSE131907,Cell_type + Cell_subtype,B lymphocytes,Undetermined,B_lineage
+GSE131907,Cell_type + Cell_subtype,NK cells,NK,NK
+GSE131907,Cell_type + Cell_subtype,T lymphocytes,NK,NK
+GSE131907,Cell_type + Cell_subtype,Endothelial cells,EPCs,Other
+GSE131907,Cell_type + Cell_subtype,Endothelial cells,Lymphatic ECs,Other
+GSE131907,Cell_type + Cell_subtype,Endothelial cells,Stalk-like ECs,Other
+GSE131907,Cell_type + Cell_subtype,Endothelial cells,Tip-like ECs,Other
+GSE131907,Cell_type + Cell_subtype,Endothelial cells,Tumor ECs,Other
+GSE131907,Cell_type + Cell_subtype,Endothelial cells,[missing],Other
+GSE131907,Cell_type + Cell_subtype,Epithelial cells,AT1,Other
+GSE131907,Cell_type + Cell_subtype,Epithelial cells,AT2,Other
+GSE131907,Cell_type + Cell_subtype,Epithelial cells,Ciliated,Other
+GSE131907,Cell_type + Cell_subtype,Epithelial cells,Club,Other
+GSE131907,Cell_type + Cell_subtype,Epithelial cells,Malignant cells,Other
+GSE131907,Cell_type + Cell_subtype,Epithelial cells,Undetermined,Other
+GSE131907,Cell_type + Cell_subtype,Epithelial cells,[missing],Other
+GSE131907,Cell_type + Cell_subtype,Epithelial cells,tS1,Other
+GSE131907,Cell_type + Cell_subtype,Epithelial cells,tS2,Other
+GSE131907,Cell_type + Cell_subtype,Epithelial cells,tS3,Other
+GSE131907,Cell_type + Cell_subtype,Fibroblasts,COL13A1+ matrix FBs,Other
+GSE131907,Cell_type + Cell_subtype,Fibroblasts,COL14A1+ matrix FBs,Other
+GSE131907,Cell_type + Cell_subtype,Fibroblasts,EPCs,Other
+GSE131907,Cell_type + Cell_subtype,Fibroblasts,FB-like cells,Other
+GSE131907,Cell_type + Cell_subtype,Fibroblasts,Lymphatic ECs,Other
+GSE131907,Cell_type + Cell_subtype,Fibroblasts,Mesothelial cells,Other
+GSE131907,Cell_type + Cell_subtype,Fibroblasts,Myofibroblasts,Other
+GSE131907,Cell_type + Cell_subtype,Fibroblasts,Pericytes,Other
+GSE131907,Cell_type + Cell_subtype,Fibroblasts,Smooth muscle cells,Other
+GSE131907,Cell_type + Cell_subtype,Fibroblasts,Tumor ECs,Other
+GSE131907,Cell_type + Cell_subtype,Fibroblasts,Undetermined,Other
+GSE131907,Cell_type + Cell_subtype,Fibroblasts,[missing],Other
+GSE131907,Cell_type + Cell_subtype,MAST cells,MAST,Other
+GSE131907,Cell_type + Cell_subtype,Myeloid cells,Activated DCs,Other
+GSE131907,Cell_type + Cell_subtype,Myeloid cells,Alveolar Mac,Other
+GSE131907,Cell_type + Cell_subtype,Myeloid cells,CD141+ DCs,Other
+GSE131907,Cell_type + Cell_subtype,Myeloid cells,CD163+CD14+ DCs,Other
+GSE131907,Cell_type + Cell_subtype,Myeloid cells,CD1c+ DCs,Other
+GSE131907,Cell_type + Cell_subtype,Myeloid cells,CD207+CD1a+ LCs,Other
+GSE131907,Cell_type + Cell_subtype,Myeloid cells,Monocytes,Other
+GSE131907,Cell_type + Cell_subtype,Myeloid cells,Pleural Mac,Other
+GSE131907,Cell_type + Cell_subtype,Myeloid cells,Undetermined,Other
+GSE131907,Cell_type + Cell_subtype,Myeloid cells,mo-Mac,Other
+GSE131907,Cell_type + Cell_subtype,Myeloid cells,pDCs,Other
+GSE131907,Cell_type + Cell_subtype,NK cells,CD4+ Th,Other
+GSE131907,Cell_type + Cell_subtype,NK cells,CD8 low T,Other
+GSE131907,Cell_type + Cell_subtype,NK cells,Cytotoxic CD8+ T,Other
+GSE131907,Cell_type + Cell_subtype,NK cells,Exhausted CD8+ T,Other
+GSE131907,Cell_type + Cell_subtype,NK cells,Undetermined,Other
+GSE131907,Cell_type + Cell_subtype,NK cells,[missing],Other
+GSE131907,Cell_type + Cell_subtype,T lymphocytes,CD4+ Th,Other
+GSE131907,Cell_type + Cell_subtype,T lymphocytes,CD8 low T,Other
+GSE131907,Cell_type + Cell_subtype,T lymphocytes,CD8+/CD4+ Mixed Th,Other
+GSE131907,Cell_type + Cell_subtype,T lymphocytes,Cytotoxic CD8+ T,Other
+GSE131907,Cell_type + Cell_subtype,T lymphocytes,Exhausted CD8+ T,Other
+GSE131907,Cell_type + Cell_subtype,T lymphocytes,Exhausted Tfh,Other
+GSE131907,Cell_type + Cell_subtype,T lymphocytes,Naive CD4+ T,Other
+GSE131907,Cell_type + Cell_subtype,T lymphocytes,Naive CD8+ T,Other
+GSE131907,Cell_type + Cell_subtype,T lymphocytes,Undetermined,Other
+GSE131907,Cell_type + Cell_subtype,T lymphocytes,[missing],Other
+GSE131907,Cell_type + Cell_subtype,T lymphocytes,Treg,Treg
+LuCA,ann_fine,*,B cell,B_lineage
+LuCA,ann_fine,*,B cell dividing,B_lineage
+LuCA,ann_fine,*,Plasma cell,B_lineage
+LuCA,ann_fine,*,Plasma cell dividing,B_lineage
+LuCA,ann_fine,*,NK cell,NK
+LuCA,ann_fine,*,NK cell dividing,NK
+LuCA,ann_fine,*,Alveolar cell type 1,Other
+LuCA,ann_fine,*,Alveolar cell type 2,Other
+LuCA,ann_fine,*,Cancer cells,Other
+LuCA,ann_fine,*,Ciliated,Other
+LuCA,ann_fine,*,Club,Other
+LuCA,ann_fine,*,DC mature,Other
+LuCA,ann_fine,*,Endothelial cell arterial,Other
+LuCA,ann_fine,*,Endothelial cell capillary,Other
+LuCA,ann_fine,*,Endothelial cell lymphatic,Other
+LuCA,ann_fine,*,Endothelial cell venous,Other
+LuCA,ann_fine,*,Fibroblast adventitial,Other
+LuCA,ann_fine,*,Fibroblast alveolar,Other
+LuCA,ann_fine,*,Fibroblast peribronchial,Other
+LuCA,ann_fine,*,Macrophage,Other
+LuCA,ann_fine,*,Macrophage alveolar,Other
+LuCA,ann_fine,*,Mast cell,Other
+LuCA,ann_fine,*,Mesothelial,Other
+LuCA,ann_fine,*,Monocyte classical,Other
+LuCA,ann_fine,*,Monocyte non-classical,Other
+LuCA,ann_fine,*,Myeloid dividing,Other
+LuCA,ann_fine,*,Neutrophils,Other
+LuCA,ann_fine,*,Pericyte,Other
+LuCA,ann_fine,*,ROS1+ healthy epithelial,Other
+LuCA,ann_fine,*,Smooth muscle cell,Other
+LuCA,ann_fine,*,Stromal dividing,Other
+LuCA,ann_fine,*,T cell CD4,Other
+LuCA,ann_fine,*,T cell CD4 dividing,Other
+LuCA,ann_fine,*,T cell CD8 activated,Other
+LuCA,ann_fine,*,T cell CD8 dividing,Other
+LuCA,ann_fine,*,T cell CD8 effector memory,Other
+LuCA,ann_fine,*,T cell CD8 naive,Other
+LuCA,ann_fine,*,T cell CD8 terminally exhausted,Other
+LuCA,ann_fine,*,T cell NK-like,Other
+LuCA,ann_fine,*,Transitional Club/AT2,Other
+LuCA,ann_fine,*,cDC1,Other
+LuCA,ann_fine,*,cDC2,Other
+LuCA,ann_fine,*,pDC,Other
+LuCA,ann_fine,*,T cell regulatory,Treg
