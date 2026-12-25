@@ -92,6 +92,19 @@ flowchart LR
 | 11 | Visium 空间解卷积与邻域分析 | [11_spatial_deconv.ipynb](notebooks/11_spatial_deconv.ipynb) · [报告](notes/11_spatial.md) |
 | 12 | 整合报告（进行中） | — |
 
+## 🖼️ 图集精选
+
+<table>
+<tr>
+<td align="center" width="50%"><img src="results/figures/06_marker_dotplot.png" width="100%" alt="Marker dotplot"/><br/><sub>16 大类标记基因点图（任务 6）</sub></td>
+<td align="center" width="50%"><img src="results/figures/08_tnk_umap_uncorrected_r0p8.png" width="100%" alt="T/NK subcluster UMAP"/><br/><sub>T/NK 亚聚类 13 簇（任务 8）</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="results/figures/10_sender_receiver.png" width="100%" alt="Communication sender receiver"/><br/><sub>LIANA 通讯发送–接收概览（任务 10）</sub></td>
+<td align="center"><img src="results/figures/11_focus_regions.png" width="100%" alt="Spatial focus regions"/><br/><sub>空间重点区域与 B 谱系聚集区（任务 11）</sub></td>
+</tr>
+</table>
+
 ## 🧪 方法严谨性
 
 - **患者是样本量**：组成统计在患者层面配对检验，不拿细胞数刷显著性，拒绝伪重复
@@ -154,6 +167,18 @@ jupyter lab notebooks/
 - [ ] TCGA bulk 互证：签名丰度、生存与突变负荷关联
 - [ ] TLS 成熟度分级与巨噬亚群功能状态拆分
 - [ ] 交互式单细胞图谱浏览器（UMAP / 基因查询 / 空间视图）
+
+## 📖 引用
+
+```bibtex
+@misc{pubkk_fushiproj_2026,
+  author = {pub.kk},
+  title  = {肺腺癌单细胞与空间转录组肿瘤微环境图谱},
+  year   = {2026},
+  url    = {https://github.com/2427272221/fushiproj},
+  note   = {Reanalysis of public data GSE131907 and 10x Visium}
+}
+```
 
 ---
 
