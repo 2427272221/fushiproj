@@ -93,6 +93,7 @@ flowchart LR
 | 10 | LIANA 细胞通讯（潜在互作证据） | [10_communication.ipynb](notebooks/10_communication.ipynb) · [报告](notes/10_communication.md) |
 | 11 | Visium 空间解卷积与邻域分析 | [11_spatial_deconv.ipynb](notebooks/11_spatial_deconv.ipynb) · [报告](notes/11_spatial.md) |
 | 12 | 整合报告、答辩摘要和复核 | [报告](notes/12_integrated_report.md) · [摘要](notes/12_defense_summary.md) · [核验脚本](scripts/validate_integrated_report.py) |
+| 13 | TLS、ILC 与机制图证据复核 | [任务13记录](notes/13_tls_ilc.md) · [机制图](results/figures/13_mechanism.png) · [核验脚本](scripts/task13_mechanism.py) |
 
 ## 🖼️ 图集精选
 

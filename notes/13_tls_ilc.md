@@ -45,6 +45,10 @@
 
 [两模型的 U、P、q 和表达汇总](../results/tables/13_tls_markers.csv) · [共检与连通性](../results/tables/13_tls_context.csv) · [CXCL13 单细胞汇总](../results/tables/13_cxcl13_summary.csv) · [空间复核代码](../scripts/task13_tls.py) · [单细胞汇总代码](../scripts/task13_ilc.py)
 
+### 13A 结论
+
+综合两套空间边界，现有结果支持“B 谱系聚集与部分 T 细胞、CXCL13 信号共存”的未成熟 TLS 候选工作分级。验证模型的 142/141 个点重合 137 个，B 标记方向稳定，但成熟 TLS 所需的滤泡—T 区排列、生发中心或滤泡树突细胞网络尚未得到证据。CXCL13 的 q 值对区域边界敏感，且空间切片来自外部肺鳞癌样本，不能与本项目肺腺癌患者配对或组成因果链。后续应以同组织病理形态复核成熟度，不能把本节结果写成已确诊 TLS。
+
 ## 13B　亚簇 10 保留 ILC 样异质群的工作注释
 
 **身份置信度**　对“具有 ILC 样特征的异质淋巴细胞群”给中等置信度。部分细胞偏 ILC3，具体亚型置信度低。整簇归为 ILC1 或 γδ T 的依据较弱。这里的置信度是基于标记组合的定性评估，没有改写任务 8 的定版映射或 H5AD。
@@ -90,3 +94,43 @@
 - **结论**　该异质小簇在 T/NK 内的相对构成偏高。不能由此推定组织中 ILC3 的绝对扩增、功能激活或该群每个细胞都属于同一谱系。
 
 [逐簇标记](../results/tables/13_ilc_markers.csv) · [同细胞共检](../results/tables/13_ilc_joint.csv) · [匹配对照](../results/tables/13_ilc_matched.csv) · [两分辨率配对汇总](../results/tables/13_ilc_paired.csv) · [稀有群敏感性](../results/tables/13_ilc_sensitivity.csv) · [补充分析代码](../scripts/task13_ilc_review.py)
+
+### 13B 结论
+
+亚簇 10 最稳妥的工作注释是“具有 ILC 样特征的异质淋巴细胞群”，其中可见 ILC3 倾向，也保留 γδ T 和 NK 样成分。201 个细胞中 106 个检出 TRDC，但 TRDC、TRGC 任一和 CD3 任一三组共检仅 4 个，不能用 RNA 共检把整簇定为 γδ T 或 ILC。可疑转录本的匹配后检出率仍高 67.11 个百分点，却缺乏空液滴背景，无法估计污染率。配对结果只说明该簇在 T/NK 内的相对构成偏高，不能推断 ILC3 的绝对扩增、功能激活或所有细胞同一谱系。
+
+## 13C　肺腺癌免疫微环境机制假说图
+
+![肺腺癌微环境的相对构成变化、配体受体方向及外部空间线索](../results/figures/13_mechanism.png)
+
+[下载矢量图](../results/figures/13_mechanism.svg) · [高清 PNG](../results/figures/13_mechanism.png) · [绘图与核对脚本](../scripts/task13_mechanism.py)
+
+**图注**　GSE131907 的 10 对手术样本按患者比较肿瘤与远端正常肺。红色上箭头和青色下箭头标示配对 ΔCLR 中位数的方向和数值。全图以 16 大类为参照，浅色带以 T/NK 内 12 个保留亚簇为参照。两种尺度不能相加。细胞图形大小仅作示意。紫色虚线从候选配体表达群指向受体表达群，ΔS 为配体–受体表达分数的配对差中位数，旁列上升对数和可用对数。分数用两端平均 log1p 表达的几何均值，多亚基端取各必需亚基平均表达的最小值。各端每样本至少 5 个细胞，无可用群时按缺失处理。未做通讯置换检验。
+
+| 图中主题 | 定量证据与解释范围 |
+|---|---|
+| 肿瘤上皮扩张与肺泡置换 | 肿瘤上皮工作注释 +3.12，AT1 −1.65，与相对构成重排一致。AT2 为 −1.00，q = 0.50，不能泛化到全部肺泡细胞，也没有直接追踪置换过程。 |
+| Treg 刹车 | 全图 +0.91，T/NK 内 +2.27。巨噬细胞到 Treg 的 IL10–IL10RA/IL10RB 分数差 +0.134，10/10 上升。Treg 双受体共检仅 140/3,382（4.14%），抑制功能仍是假说。 |
+| NK 与细胞毒 T | 全图混合簇 −1.34。T/NK 内 CD56dim NK −1.99、细胞毒 NK −2.53、细胞毒 T −1.79，三项均 10/10 下降，q 均为 0.00586。全图 CD8 细胞毒 T 为 −0.25，q = 0.967，且 Trm 样 CD8 T 亚簇为 +0.89，不能概括为所有 CD8 T 下降。 |
+| 巨噬细胞枢纽 | 巨噬细胞全图 −0.91。除 IL10 外，到 CD8 T 的 CXCL10–CXCR3 为 +0.184，9/10 上升。肿瘤上皮到混合簇的 HLA-E–KLRC1/KLRD1 为 +0.313，6/7 上升，不能据此定位到某一支 NK。枢纽指多条预设信号共享发送群，未检验网络中心性。 |
+| B 谱系与 TLS 反应 | 全图 B 谱系 +2.06。CXCL13 富集 CD4 亚簇和外部肺鳞癌切片上的聚集区分别提供辅助反应及空间共存线索。两者不能组成同患者因果链，抗肿瘤作用与 TLS 成熟度均未证实。 |
+
+图中数值直接来自[全图 16 类](../results/tables/12_broad_effects.csv)、[T/NK 配对结果](../results/tables/08_paired_clr_excluding_7.csv)、[配体–受体分数](../results/tables/10_focus.csv)、[双受体共检](../results/tables/10_complex_detection.csv)和本任务 13A 的两张汇总表。
+
+### 13C 结论
+
+机制图把 16 大类的相对构成、T/NK 内部 12 个亚簇、配体–受体分数和外部空间线索并列展示，箭头仅表示预设数值的方向与可用配对数。图中可见 Treg 相对上升、两支 NK 与细胞毒 T 在 T/NK 内相对下降，以及 B 谱系上升和 TLS 候选空间共存线索。全图 CD8 的 q = 0.967，不能概括为全部 CD8 T 下降。所有箭头都是候选关联，未做通讯置换检验，不能解释细胞功能、绝对数量、患者因果或 TLS 成熟度。
+
+## 复核与重绘
+
+在项目根目录用 WSL2 的 Micromamba 环境执行下列只读检查。公开汇总即可完成，二值检出检验和 BH 校正从表中复核。表达秩、逐细胞共检与配对标签排列如需从头计算，仍需本地输入。
+
+```bash
+micromamba run -n fushiproj python scripts/task13_tls.py --check-only
+micromamba run -n fushiproj python scripts/task13_ilc_review.py --check-only
+micromamba run -n fushiproj python scripts/task13_mechanism.py --check-only
+```
+
+绘图默认使用 `/mnt/c/Windows/Fonts` 下的 `msyh.ttc` 和 `msyhbd.ttc`，可用 `TASK13_FONTS` 指向字体目录。仅重绘 13A 或 13B 时，把对应命令末尾改为 `--plot-only`。13A 点位图需要本地 10x 切片计数及坐标。13C 直接去掉 `--check-only` 可从汇总重绘。
+
+如需在本地重建汇总，依次运行 `task13_tls.py`（空间实测）、`task13_ilc.py`（两专题共用的单细胞核对）及 `task13_ilc_review.py`（匹配与稀有群敏感性）。这些步骤会写入对应汇总，需保留任务 7 的本地配对表、任务 8 的 T/NK 对象和任务 11 的空间输入。发布内容不含原始矩阵、H5AD 或逐患者表。
