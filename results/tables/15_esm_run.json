@@ -1,0 +1,27 @@
+{
+  "python": "3.12.16",
+  "torch": "2.15.0",
+  "transformers": "4.48.3",
+  "device": "cpu",
+  "threads": 4,
+  "model": "facebook/esm2_t30_150M_UR50D",
+  "weights_sha256": "c3f1da8aea53bddd32c246c86168c23b9fd72341fb9db9a94436f855f5053566",
+  "selection_sha256_lf": "c90e8c928c4ffe5bd280509db3fa0dc577116de55a6ee116f25eedb2efc9fbaa",
+  "max_window": 393,
+  "parameters": 148796794,
+  "load_with_checksum_s": 20.207969606000006,
+  "pilot": {
+    "gene": "TP53",
+    "variant": "R175H",
+    "start": 1,
+    "end": 393,
+    "llr": -5.225339889526367,
+    "first_forward_s": 4.293927797000038,
+    "selection_sha256_lf": "c90e8c928c4ffe5bd280509db3fa0dc577116de55a6ee116f25eedb2efc9fbaa"
+  },
+  "pilot_abs_diff": 2.2351741790771484e-07,
+  "n_positions": 194,
+  "n_variants_observed": 261,
+  "n_reference": 1,
+  "batch_s": 643.8773012010001
+}
