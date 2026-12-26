@@ -1,0 +1,2 @@
+expression_genes,expression_samples,tumor,recurrence_excluded,normal,mc3,nonsilent_rows,nonsilent_unique,clinical01,survival01,expression_mc3,tumor_no_mc3,mc3_no_tumor_rna,main,main_patient_count,main_with_os,clinical_ffpe_label,pairs,normal_only,tumor_only,os_missing,os_zero,os_excluded_events,os_valid,os_events,os_censored
+20530,576,515,2,59,513,136251,136251,584,519,509,6,4,509,509,509,1,58,1,451,9,4,5,496,179,317
