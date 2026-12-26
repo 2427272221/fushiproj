@@ -1,0 +1,645 @@
+'use strict';
+// 页面只从同源静态目录读取数据。切换视图会销毁旧画布，并屏蔽迟到的异步结果。
+const $ = (q, root = document) => root.querySelector(q);
+const $$ = (q, root = document) => [...root.querySelectorAll(q)];
+const fmt = n => n.toLocaleString('en-US');
+const pct = (a,b) => (a*100/b).toFixed(2)+'%';
+const sign = n => (n>0?'+':'') + n.toFixed(2).replace('-','−');
+const safe = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const paths = {
+  cells:'<g fill="currentColor" stroke="none">'+[[5,15,2],[10,18,1.6],[9,11,2.1],[5,7,1.4],[13,6,1.7],[18,13,2.1],[15,17,1.2],[19,5,1.4],[14,10,1.2],[3,11,1]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')+'</g>',
+  compare:'<path d="M3 20h18M6 16V9m6 7V4m6 12v-5" stroke-width="2.5"/>',
+  gene:'<path d="M4 3c0 14 16 4 16 18M20 3c0 14-16 4-16 18M5 6h14M5 18h14M8 9h6m-4 6h6"/>',
+  space:'<path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5m0-5-9 5"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/>',
+  github:'<path fill="currentColor" stroke="none" d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.24.75-.53v-2.07c-3.05.66-3.7-1.29-3.7-1.29-.5-1.28-1.22-1.62-1.22-1.62-1-.68.07-.67.07-.67 1.1.08 1.68 1.13 1.68 1.13.98 1.69 2.58 1.2 3.21.92.1-.72.38-1.2.7-1.48-2.44-.27-5-1.22-5-5.43 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.91 0 0 .93-.3 3.03 1.12a10.55 10.55 0 0 1 5.51 0c2.1-1.42 3.03-1.12 3.03-1.12.61 1.51.23 2.63.11 2.91.71.77 1.14 1.75 1.14 2.95 0 4.22-2.57 5.15-5.02 5.42.4.34.74 1.01.74 2.04v3.05c0 .3.2.64.76.53A11 11 0 0 0 12 1Z"/>',
+  external:'<path d="M6 18 18 6M7 6h11v11"/>',
+  plus:'<path d="M5 12h14M12 5v14"/>',minus:'<path d="M5 12h14"/>',
+  reset:'<path d="M3 9a9 9 0 1 1 .8 8M3 3v6h6"/>',
+  save:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>',
+  close:'<path d="m6 6 12 12M18 6 6 18"/>',back:'<path d="m10 6-6 6 6 6m-6-6h16"/>',
+  search:'<circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/>',
+  mouse:'<rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/>',
+  up:'<path d="m5 12 7-7 7 7M12 5v14"/>', down:'<path d="m5 12 7 7 7-7M12 19V5"/>'
+};
+const icon = k=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[k]}</svg>`;
+$$('[data-icon]').forEach(i=>i.outerHTML=icon(i.dataset.icon));
+const tool = (key,text)=>`<button class="icon" data-act="${key}" aria-label="${text}" title="${text}">${icon(key)}</button>`;
+const dot = color=>`<span class="dot" style="--dot:${color}"></span>`;
+const sw = (label,on=true)=>`<label class="switch"><input type="checkbox" ${on?'checked':''}><span></span>${label}</label>`;
+$('#about').onclick=()=>$('#guide').showModal();
+$('#close').onclick=()=>$('#guide').close();
+$('#guide').onclick=e=>{if(e.target===$('#guide')) $('#guide').close()};
+const scene = $('#scene'), note = $('#note');
+$('.skip').onclick=e=>{e.preventDefault();$('#content').focus()};
+const firstRoute=location.hash.slice(1).split('/')[0];
+const mobile=()=>matchMedia('(max-width: 800px)').matches;
+const cache = new Map();
+async function get(file) {
+  if(!cache.has(file)) {
+    const p = fetch('data/'+file).then(r=>{
+      if(!r.ok) throw Error('资源加载失败 '+r.status);
+      return file.endsWith('.json')?r.json():r.arrayBuffer();
+    }).catch(e=>{cache.delete(file);throw e});
+    cache.set(file,p);
+    if(cache.size>32) cache.delete(cache.keys().next().value);
+  }
+  return cache.get(file);
+}
+const colors = ['#008e86','#457ad2','#7953be','#df6356','#19acbf','#d38b2f','#b95183','#547699','#92588b','#338657','#62b974','#456e53','#a1a32a','#c17c59','#34677f','#b095cf','#929fa6'];
+const clusterColors = ['#018c81','#467ed2','#db913c','#8055b6','#b96a26','#348957','#68b87d','#16a8ba','#c64d80','#d95e4f','#b17755','#945284','#5374a4','#a18cca','#326984','#18839b','#e4ae4c','#9c9d28','#3e6d54','#915449','#718426','#3a9a9c','#415c8c','#95a6a4','#798b98','#576e7a'];
+const originColors = ['#3183b1','#d36740'];
+const shortTypes = ['CD4 T','CD8 细胞毒 T','NK / 细胞毒 T 混合簇','Treg','B 谱系','巨噬细胞','炎症单核细胞','树突状细胞','肥大细胞','肿瘤上皮（工作注释）','AT2','AT1','气道上皮','间质细胞','内皮细胞','增殖状态','待复核'];
+const origins = ['正常','肿瘤'];
+const stops = [[227,239,237],[130,209,191],[29,169,154],[0,111,109],[12,53,77]];
+const ramp = Array.from({length:256},(_,i)=>{
+  const t=i/255*4,k=Math.min(3,Math.floor(t));
+  return 'rgb('+stops[k].map((n,j)=>Math.round(n+(stops[k+1][j]-n)*(t-k))).join(',')+')';
+});
+const scaleKey = (title,max,low='0')=>`<div class="scale"><span>${title}</span><div><small>${low}</small><em></em><small>${max}</small></div></div>`;
+let atlas, cells, graph, sequence=0;
+const initial = Promise.all([get('atlas.json'),get('cells.bin')]).then(([a,raw])=>{
+  const n=a.n;
+  if(raw.byteLength!==5*n) throw Error('细胞分片长度异常');
+  const x=new Uint16Array(raw,0,n),y=new Uint16Array(raw,2*n,n),flag=new Uint8Array(raw,4*n);
+  const cluster=flag.map(b=>b&31), origin=flag.map(b=>b>>5), type=cluster.map(c=>a.clusters[c].type<0?16:a.clusters[c].type);
+  const aspect=a.span[0]/a.span[1];
+  atlas=a;
+  cells={n,cluster,type,origin,aspect,
+    x:Float32Array.from(x,v=>v/65535),y:Float32Array.from(y,v=>1-v/65535)};
+});
+function heading(title,source,items) {
+  document.title=title+' · 肺腺癌图谱';
+  $('#title').textContent=title;
+  $('#source').textContent=source;
+  $('#metrics').innerHTML=items.map(([label,n])=>`<div><dt>${label}</dt><dd>${n}</dd></div>`).join('');
+}
+const plotShell = (top,side='',cls='')=>`<div class="layout ${cls}">
+  <section class="card map"><div class="toolbar">${top}</div>
+    <div class="plot"><canvas aria-label="可缩放的交互散点图" tabindex="0"></canvas>
+      <div class="zoom">${tool('plus','放大')}${tool('minus','缩小')}${tool('reset','复位')}</div>
+      <div class="axes" aria-hidden="true"><span>UMAP 2</span>UMAP 1</div>
+      <div class="bubble" hidden></div><div class="float" hidden></div>
+    </div>
+    <div class="caption"></div>
+  </section>
+  <aside class="card panel" aria-label="图例与详情">${side}</aside>
+</div>`;
+const hint = (text,phone)=>`<span class="hint">${icon('mouse')}<span class="wide">${text}</span><span class="narrow">${phone}</span></span>`;
+const cName = c=>'簇 '+c+' · '+atlas.clusters[c].label;
+function tipCell(i,more=''){
+  const c=cells.cluster[i],t=cells.type[i];
+  return `<strong>${dot(colors[t])}${cName(c)}</strong><br>${t===16?'待复核':atlas.types[t]}　·　${origins[cells.origin[i]]}${more}`;
+}
+function roundedRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  if(ctx.roundRect) ctx.roundRect(x,y,w,h,r); else ctx.rect(x,y,w,h);
+}
+
+// 坐标按等比例投影，视窗平移或缩放时合并到下一帧。标签只作引导，不改变点的位置。
+class Scatter {
+  constructor(data, options) {
+    this.d=data;
+    this.o=options;
+    this.el=$('canvas');
+    this.ctx=this.el.getContext('2d',{alpha:false});
+    this.bubble=$('.bubble');
+    this.el.setAttribute('aria-label',options.desc+'。方向键平移，加减号缩放，0 复位。');
+    this.observer=new ResizeObserver(()=>this.resize());
+    this.observer.observe(this.el);
+    this.bind();
+    this.resize();
+  }
+  destroy() {
+    this.observer.disconnect();
+    cancelAnimationFrame(this.frame);
+  }
+  resize() {
+    const w=this.el.clientWidth,h=this.el.clientHeight;
+    if(!w||!h||w===this.w&&h===this.h) return;
+    this.w=w;this.h=h;
+    this.ratio=Math.min(devicePixelRatio||1,2);
+    this.el.width=Math.round(w*this.ratio);this.el.height=Math.round(h*this.ratio);
+    this.reset();
+  }
+  reset(){this.z=1;this.dx=0;this.dy=0;this.schedule()}
+  schedule(){
+    this.bubble.hidden=true;
+    if(!this.frame) this.frame=requestAnimationFrame(()=>{this.frame=0;this.draw()});
+  }
+  zoom(f,x=this.w/2,y=this.h/2){
+    const z=Math.min(16,Math.max(1,this.z*f)), k=z/this.z;
+    this.dx=(this.dx-x+this.w/2)*k+x-this.w/2;
+    this.dy=(this.dy-y+this.h/2)*k+y-this.h/2;
+    this.z=z;
+    if(z===1) this.reset();else this.schedule();
+  }
+  bind(){
+    const el=this.el, points=new Map();
+    let start, moved, pinch, mid;
+    const pos=e=>{const r=el.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+    function two(){
+      const [[x,y],[u,v]]=[...points.values()];
+      return [Math.max(1,Math.hypot(x-u,y-v)),[(x+u)/2,(y+v)/2]];
+    }
+    el.onpointerdown=e=>{
+      if(e.button!==0)return;
+      el.setPointerCapture(e.pointerId);
+      const p=pos(e);
+      points.set(e.pointerId,p);
+      start=p;moved=points.size>1;
+      if(points.size===2) [pinch,mid]=two();
+      this.bubble.hidden=true;
+    };
+    el.onpointermove=e=>{
+      const p=pos(e), prev=points.get(e.pointerId);
+      if(!prev){if(e.pointerType!=='touch')this.hover(...p);return}
+      points.set(e.pointerId,p);
+      if(points.size===2){
+        const [dist,center]=two();
+        this.zoom(dist/pinch,...mid);
+        this.dx+=center[0]-mid[0];this.dy+=center[1]-mid[1];
+        mid=center;pinch=dist;
+      }else if(points.size===1){
+        if(!moved&&Math.hypot(p[0]-start[0],p[1]-start[1])<4)return;
+        moved=true;
+        this.dx+=p[0]-prev[0];this.dy+=p[1]-prev[1];
+        this.schedule();
+      }
+    };
+    el.onpointerup=e=>{
+      if(!points.delete(e.pointerId))return;
+      if(!moved){
+        const i=this.hover(...pos(e),e.pointerType==='touch'?16:8);
+        if(i>=0 && this.o.click) this.o.click(i);
+      }
+    };
+    el.onpointercancel=el.onlostpointercapture=e=>points.delete(e.pointerId);
+    el.onpointerleave=e=>{if(e.pointerType!=='touch')this.bubble.hidden=true};
+    el.onwheel=e=>{e.preventDefault();this.zoom(Math.exp(-Math.sign(e.deltaY)*.2),...pos(e))};
+    el.onkeydown=e=>{
+      const action={'+':()=>this.zoom(1.3),'=':()=>this.zoom(1.3),'-':()=>this.zoom(.77),'0':()=>this.reset(),
+        ArrowLeft:()=>this.dx+=26,ArrowRight:()=>this.dx-=26,ArrowUp:()=>this.dy+=26,ArrowDown:()=>this.dy-=26}[e.key];
+      if(action){e.preventDefault();action();this.schedule()}
+    };
+    const actions={plus:()=>this.zoom(1.4),minus:()=>this.zoom(1/1.4),reset:()=>this.reset(),save:()=>this.save()};
+    $$('[data-act]').forEach(b=>b.onclick=actions[b.dataset.act]);
+  }
+  hover(x,y,r=8){
+    if(!this.sx)return -1;
+    const d=this.d,b=this.bubble;
+    let best=Math.max(r,this.radius)**2, found=-1;
+    for(let i=0;i<d.n;i++){
+      const u=d.x[i]*this.sx+this.left-x;
+      if(u*u>best)continue;
+      const v=d.y[i]*this.sy+this.top-y,dist=u*u+v*v;
+      if(dist<=best){found=i;best=dist}
+    }
+    b.hidden=found<0;
+    if(found>=0){
+      b.innerHTML=this.o.tip(found);
+      b.style.left=Math.max(4,Math.min(this.w-b.offsetWidth-5,x+14))+'px';
+      b.style.top=Math.max(4,y>b.offsetHeight+18?y-b.offsetHeight-12:Math.min(y+16,this.h-b.offsetHeight-4))+'px';
+    }
+    return found;
+  }
+  draw(){
+    const {ctx:c,w,h,ratio,d,o,z}=this;
+    const pad=o.space?26:w<500?19:28;
+    const sy=Math.min((w-2*pad)/d.aspect,h-2*pad)*z,sx=sy*d.aspect;
+    this.dx=Math.max(-sx/2,Math.min(sx/2,this.dx));
+    this.dy=Math.max(-sy/2,Math.min(sy/2,this.dy));
+    const l=(w-sx)/2+this.dx,t=(h-sy)/2+this.dy;
+    Object.assign(this,{sx,sy,left:l,top:t});
+    c.setTransform(ratio,0,0,ratio,0,0);
+    c.fillStyle='#fff';c.fillRect(0,0,w,h);
+    if(o.space) this.spots(c,d,l,t,sx,sy);
+    else this.scatter(c,d,l,t,sx,sy);
+    if(o.labels) this.labels(c,o.labels,l,t,sx,sy);
+    if(!this.first){
+      this.first=true;
+      performance.mark('atlas-'+o.kind+'-drawn');
+      this.el.dataset.drawn='true';
+      // 用下一帧记录导航开始至首次画布绘制完成的耗时，供现场核验。仅本地显示。
+      if(sequence===1 && o.kind==='atlas' && (!firstRoute||firstRoute==='atlas')){
+        requestAnimationFrame(()=>{
+          const timing=$('#timing');
+          timing.textContent='本次首屏 UMAP 绘制耗时 '+(performance.now()/1000).toFixed(2)+' 秒（本机测量，含网络加载）。';
+          timing.hidden=false;
+        });
+      }
+    }
+  }
+  scatter(c,d,l,t,sx,sy){
+    const {o,z,w,h}=this;
+    const r=this.radius=Math.min(5,Math.max(.83,Math.min(w,h)/450)*Math.pow(z,.62));
+    // 小点用缓存的圆形精灵，按原坐标顺序绘制。高亮和未命中层分开，避免稀有信号被遮挡。
+    const sprites=new Map(),ratio=this.ratio;
+    const point=(color,x,y,radius)=>{
+      const key=color+':'+radius;
+      let sprite=sprites.get(key);
+      if(!sprite){
+        sprite=document.createElement('canvas');
+        const size=Math.ceil(radius*2*ratio);
+        sprite.width=sprite.height=size;
+        const ctx=sprite.getContext('2d');
+        ctx.fillStyle=color;ctx.beginPath();ctx.arc(size/2,size/2,radius*ratio,0,Math.PI*2);ctx.fill();
+        sprites.set(key,sprite);
+      }
+      const u=sprite.width/2;
+      c.drawImage(sprite,Math.round(x*ratio-u),Math.round(y*ratio-u));
+    };
+    c.save();c.resetTransform();
+    const selected=o.focus, active=selected!=null || !!o.values;
+    for(let pass=active?0:1;pass<=1;pass++){
+      c.globalAlpha=pass?(active ? .92 : .78):.48;
+      const radius=pass?(active?r*1.28:r):r*.76;
+      for(let i=0;i<d.n;i++){
+        const x=l+sx*d.x[i],y=t+sy*d.y[i];
+        if(x< -8||x>w+8||y< -8||y>h+8)continue;
+        const g=o.groups[i];
+        if(active && Boolean(pass)!==(o.values?g>0:g===selected))continue;
+        point(pass?o.palette[g]:'#c5d1d7',x,y,radius);
+      }
+    }
+    c.restore();
+  }
+  spots(c,d,l,t,sx,sy){
+    const r=this.radius=d.pitch*sx*.44;
+    const circle=(i,rad,color)=>{
+      const x=l+sx*d.x[i],y=t+sy*d.y[i];
+      if(x< -rad||x>this.w+rad||y< -rad||y>this.h+rad)return;
+      c.beginPath();c.arc(x,y,rad,0,Math.PI*2);c.fillStyle=color;c.fill();
+    };
+    if(this.o.tls){
+      for(const i of d.region)circle(i,r*1.65+2.4,'#cf6415');
+      for(const i of d.region)circle(i,r*1.65,'#fff8eb');
+    }
+    for(let i=0;i<d.n;i++)circle(i,r,ramp[this.o.groups[i]]);
+  }
+  labels(c,labels,l,t,sx,sy){
+    const small=this.w<550, used=[];
+    c.font='600 '+(small?10:12)+'px "Microsoft YaHei",sans-serif';
+    c.textAlign='center';c.textBaseline='middle';
+    for(const [u,v,name,key] of labels){
+      if(this.o.focus!=null&&this.o.focus!==key)continue;
+      const x=l+sx*u,y=t+sy*v;
+      if(x<0||y<0||x>this.w||y>this.h)continue;
+      const a=c.measureText(name).width/2+(small?4:7),b=small?8:10;
+      const cx=Math.max(a+5,Math.min(this.w-a-5,x));
+      let cy,ok=false;
+      for(const off of [0,-2*b-3,2*b+3,-4*b-6,4*b+6]){
+        cy=Math.min(this.h-b-3,Math.max(b+3,y+off));
+        if(used.every(([X,Y,A])=>Math.abs(X-cx)>a+A+2||Math.abs(Y-cy)>2*b+2)){ok=true;break}
+      }
+      if(!ok)continue;
+      used.push([cx,cy,a]);
+      if(Math.abs(y-cy)>b){
+        c.strokeStyle='#748d98';c.lineWidth=1;c.beginPath();c.moveTo(x,y);c.lineTo(cx,cy);c.stroke();
+      }
+      roundedRect(c,cx-a,cy-b,2*a,2*b,5);
+      c.fillStyle='rgba(255,255,255,.91)';c.fill();
+      c.fillStyle='#16354a';c.fillText(name,cx,cy+.5);
+    }
+  }
+  save(){
+    const out=document.createElement('canvas'),r=this.ratio;
+    out.width=this.el.width;out.height=this.el.height+Math.ceil(72*r);
+    const c=out.getContext('2d');
+    c.fillStyle='white';c.fillRect(0,0,out.width,out.height);c.drawImage(this.el,0,36*r);
+    c.scale(r,r);c.fillStyle='#16354a';c.font='bold 14px sans-serif';
+    c.fillText(this.o.desc,15,25,this.w-30);
+    c.fillStyle='#476276';c.font='12px sans-serif';
+    c.fillText((this.o.foot||'GSE131907 · UMAP')+'   /   pub.kk',15,this.h+56,this.w-30);
+    const a=document.createElement('a');
+    a.download='LUAD-'+this.o.kind+'.png';a.href=out.toDataURL();a.click();
+  }
+}
+
+// 标签锚点取定版坐标的簇中位数，避免多簇大类的标签漂在空白区。
+function anchors(mode) {
+  if(mode==='origin') return null;
+  const xs=atlas.clusters.map(()=>[]),ys=atlas.clusters.map(()=>[]);
+  for(let i=0;i<cells.n;i++){
+    xs[cells.cluster[i]].push(cells.x[i]);ys[cells.cluster[i]].push(cells.y[i]);
+  }
+  const med=a=>a.sort((a,b)=>a-b)[a.length>>1];
+  const names=['CD4 T','CD8 T','巨噬细胞','NK / T','巨噬细胞','肿瘤上皮*','AT2','B 谱系','炎症单核','Treg','间质','肥大细胞','树突状细胞','增殖','内皮','B 谱系','巨噬细胞','气道上皮','AT1','间质','气道上皮','内皮','树突状细胞'];
+  return atlas.clusters.flatMap(({type},i)=>{
+    if(mode==='type'&&(i>=23||[16,19,20,21,22].includes(i)))return [];
+    return [[med(xs[i]),med(ys[i]),mode==='type'?names[i]:String(i),mode==='type'?type:i]];
+  });
+}
+function atlasView(param) {
+  heading('单细胞图谱','GSE131907　/　scRNA-seq',[['细胞','96,699'],['细胞簇','26'],['细胞大类','16']]);
+  const choices=['细胞大类','细胞簇','组织来源'];
+  scene.innerHTML=plotShell(`<div class="segment" role="group" aria-label="着色方式">${choices.map(v=>`<button>${v}</button>`).join('')}</div>
+    <div class="actions">${sw('标签')}${tool('save','下载当前图像')}</div>`);
+  note.innerHTML=icon('info')+'<span>簇 23–25 共 104 个细胞待复核，不计入 16 大类。带 * 的肿瘤上皮为工作注释，尚未验证恶性身份。</span>';
+  const side=$('.panel'),toggle=$('.switch input');
+  const opts={kind:'atlas',tip:tipCell,desc:'单细胞 UMAP',click:i=>selectCluster(cells.cluster[i],true)};
+  const keys=['type','cluster','origin'], palettes=[colors,clusterColors,originColors];
+  let mode,focus=null,selected=null;
+  function applyFocus(){
+    opts.focus=selected??focus;
+    opts.groups=selected!=null?cells.cluster:cells[mode];
+    opts.palette=selected!=null?clusterColors:palettes[keys.indexOf(mode)];
+    opts.labels=toggle.checked?anchorsCached(selected!=null?'cluster':mode):null;
+    opts.desc='UMAP · '+(selected!=null?cName(selected):choices[keys.indexOf(mode)]+(focus==null?'':' · '+(mode==='type'?shortTypes:origins)[focus]));
+    graph?.schedule();
+    $$('.legend button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===focus)));
+    $('.caption').innerHTML=(focus!=null||selected!=null)?
+      `<button class="link clear">${icon('close')}取消高亮</button><b>${safe(selected!=null?cName(selected):(mode==='type'?shortTypes:origins)[focus])}</b>`:
+      hint('拖动平移　·　滚轮缩放　·　点击细胞查看簇标记','双指缩放 · 轻点细胞查看簇标记')+'<span class="tag">UMAP · Harmony</span>';
+    if($('.clear')) $('.clear').onclick=()=>{focus=selected=null;legend();applyFocus()};
+  }
+  const anchorSets={};
+  const anchorsCached=key=>anchorSets[key]??(anchorSets[key]=anchors(key));
+  function selectCluster(c,fromMap){
+    focus=null;selected=c;
+    const info=atlas.clusters[c],type=info.type;
+    side.innerHTML=`<div class="sideTitle"><button class="link" id="return">${icon('back')}返回图例</button><span>Leiden ${c}</span></div>
+      <div class="inside"><p class="overline">${dot(clusterColors[c])}簇 ${c}　/　${type<0?'待复核':atlas.types[type]}</p>
+        <h2>${info.label}</h2>
+        <div class="summary"><div><strong>${fmt(info.n)}</strong>细胞数</div><div><strong>${pct(info.n,atlas.n)}</strong>全图占比</div></div>
+        <h3>Top 标记基因</h3>
+        <div class="markers">${info.markers.map((gene,i)=>`<a href="#gene/${encodeURIComponent(gene)}"><small>${i+1}</small>${safe(gene)}${icon('external')}</a>`).join('')}</div>
+        <p class="quiet">按簇内与其余细胞的差异分析排序。点选基因可查看检出率和表达。</p>
+      </div>`;
+    $('#return').onclick=()=>{selected=null;legend();applyFocus()};
+    applyFocus();
+    if(matchMedia('(max-width: 800px)').matches && (fromMap||side.getBoundingClientRect().top<0))
+      side.scrollIntoView({block:'nearest'});
+  }
+  function legend(){
+    const k=keys.indexOf(mode);
+    const labels=[shortTypes,atlas.clusters.map((d,i)=>i+' · '+d.label),origins][k];
+    const counts=labels.map(()=>0);
+    for(const g of cells[mode])counts[g]++;
+    const max=Math.max(...counts);
+    side.innerHTML=`<div class="sideTitle"><h2>${choices[k]}</h2><span>细胞数</span></div>
+      <div class="legend ${mode}">${labels.map((v,i)=>`<button aria-pressed="${i===focus}" title="${mode==='cluster'?'查看簇标记':'点击高亮'} · ${v} · ${pct(counts[i],cells.n)}">
+        ${dot(palettes[k][i])}<span class="lname">${v}</span><span class="spark"><span style="background:${palettes[k][i]};width:${counts[i]/max*100}%"></span></span><span class="count">${fmt(counts[i])}</span>
+      </button>`).join('')}</div>
+      ${mode==='origin'?'<div class="inside"><h3>组织来源</h3><p class="quiet">肿瘤包含手术及活检组织，正常为远端正常肺。图中显示全队列回收细胞数，配对比较仅使用 10 对手术样本。</p><a class="link" href="#compare">查看配对组成 →</a></div>':''}`;
+    $$('.legend button').forEach((b,i)=>{
+      b.onclick=()=>{
+        if(mode==='cluster'){selectCluster(i,false);return}
+        focus=focus===i?null:i;applyFocus();
+      };
+    });
+  }
+  function change(k){
+    mode=keys[k];selected=focus=null;
+    $$('.segment button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===k)));
+    toggle.closest('label').hidden=k===2;
+    legend();applyFocus();
+  }
+  $$('.segment button').forEach((b,i)=>b.onclick=()=>change(i));
+  toggle.onchange=applyFocus;
+  change(0);
+  if(/^c\d+$/.test(param)&&+param.slice(1)<26) selectCluster(+param.slice(1),false);
+  if(/^t\d+$/.test(param)&&+param.slice(1)<16){focus=+param.slice(1);applyFocus()}
+  graph=new Scatter(cells,opts);
+}
+function decodeGene(buf) {
+  const v=new DataView(buf),m=v.getUint32(0,true),tail=buf.byteLength-m*2;
+  let k=0;
+  const expr=new Uint16Array(cells.n);
+  function put(i){
+    if(i<0||i>=expr.length||k>=m)throw Error('表达位置异常');
+    expr[i]=v.getUint16(tail+2*k++,true);
+  }
+  if(v.getUint8(4)){
+    for(let i=0;i<expr.length;i++)if(v.getUint8(5+(i>>3))&(1<<(i&7)))put(i);
+  }else{
+    for(let p=5,i=-1;p<tail;){
+      let shift=0,u;
+      do{u=v.getUint8(p++);i+=(u&127)<<shift;shift+=7}while(u&128);
+      put(i);
+    }
+  }
+  if(k!==m)throw Error('表达数量异常');
+  return expr;
+}
+function geneStats(buf,idx,g){
+  const rows=buf.byteLength/156,offset=(idx%g.block)*26;
+  const hits=new Uint16Array(buf,0,rows*26),mean=new Float32Array(buf,rows*52);
+  return atlas.clusters.map((c,i)=>({i,n:hits[offset+i],fraction:hits[offset+i]/c.n,mean:mean[offset+i]}))
+    .sort((a,b)=>b.fraction-a.fraction||b.mean-a.mean);
+}
+const geneLink=s=>'#gene/'+encodeURIComponent(s);
+function searchBar(g,symbol) {
+  return `<div class="query"><form id="query" role="search">${icon('search')}
+    <input id="symbol" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="输入基因名" aria-label="输入基因名" value="${safe(symbol)}" role="combobox" aria-autocomplete="list" aria-controls="matches" aria-expanded="false">
+    <button>查询</button><div id="matches" role="listbox" hidden></div></form>
+    <div class="presets">${g.presets.map(s=>`<a href="${geneLink(s)}" class="${s===symbol?'current':''}">${s}</a>`).join('')}</div>
+    </div>`;
+}
+function setupSearch(g,upper) {
+  const input=$('#symbol'), list=$('#matches');
+  let active=-1;
+  function hide(){list.hidden=true;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');active=-1}
+  function suggest(){
+    const s=input.value.trim().toUpperCase();
+    if(!s){hide();return}
+    let indices=[];
+    for(let i=0;i<upper.length;i++) if(upper[i].startsWith(s))indices.push(i);
+    indices.sort((a,b)=>(upper[a]===s?-1:upper[b]===s?1:(a>=g.single)-(b>=g.single)||upper[a].localeCompare(upper[b])));
+    list.innerHTML=indices.slice(0,7).map((i,k)=>`<a role="option" id="match-${k}" href="${geneLink(g.symbols[i])}">${safe(g.symbols[i])}<small>${i<g.single?'逐细胞':'簇级'}</small></a>`).join('')||'<div class="noMatch">未找到基因，请检查拼写</div>';
+    active=-1;list.hidden=false;input.setAttribute('aria-expanded','true');
+    $$('a',list).forEach(a=>a.onclick=()=>{input.value=a.firstChild.textContent;hide()});
+  }
+  input.onfocus=()=>input.select();
+  input.oninput=suggest;
+  input.onkeydown=e=>{
+    if(e.key==='Escape')hide();
+    if(!['ArrowDown','ArrowUp'].includes(e.key))return;
+    e.preventDefault();if(list.hidden)suggest();
+    const links=$$('a',list);
+    if(!links.length)return;
+    active=(active+(e.key==='ArrowDown'?1:links.length-1)+links.length)%links.length;
+    links.forEach((a,i)=>a.setAttribute('aria-selected',String(i===active)));
+    input.setAttribute('aria-activedescendant','match-'+active);
+  };
+  $('#query').onfocusout=e=>{if(!$('#query')?.contains(e.relatedTarget))setTimeout(hide,150)};
+  $('#query').onsubmit=e=>{
+    e.preventDefault();
+    if(active>=0&&!list.hidden){$$('a',list)[active].click();return}
+    const idx=upper.indexOf(input.value.trim().toUpperCase());
+    if(idx<0){input.focus();suggest();return}
+    input.value=g.symbols[idx];location.hash=geneLink(input.value);hide();input.blur();
+  };
+}
+
+function bars(stats,full) {
+  return `<div class="barHead"><span>簇${full?'与注释':''}</span><span>检出率</span><span>均值</span></div>
+    <div class="bars">${stats.map(r=>`<a href="#atlas/c${r.i}" title="${cName(r.i)} · 检出 ${fmt(r.n)} / ${fmt(atlas.clusters[r.i].n)}" aria-label="${cName(r.i)}，检出率 ${pct(r.n,atlas.clusters[r.i].n)}，均值 ${r.mean.toFixed(3)}">
+    <span>${r.i}${full?' · '+atlas.clusters[r.i].label:''}</span>
+    <span class="det"><i><b style="width:${100*r.fraction}%"></b></i>${(r.fraction*100).toFixed(2)}%</span><span>${r.mean.toFixed(3)}</span></a>`).join('')}</div>`;
+}
+async function geneView(name,seq) {
+  const g=await get('genes.json');
+  if(seq!==sequence)return;
+  const upper=g.symbols.map(x=>x.toUpperCase());
+  const idx=upper.indexOf((name||'FOXP3').toUpperCase());
+  const symbol=g.symbols[idx]??name,single=idx>=0&&idx<g.single;
+  const search=searchBar(g,symbol);
+  heading('基因查询','GSE131907　/　Expression',[['可查询基因',fmt(g.symbols.length)],['逐细胞表达',fmt(g.single)],['细胞簇','26']]);
+  if(idx<0){
+    scene.innerHTML=search+'<div class="card loading">未找到该基因。请检查基因符号或使用上方快捷查询。</div>';
+    setupSearch(g,upper);return;
+  }
+  const [raw,buf]=await Promise.all([get('stats/'+Math.floor(idx/g.block)+'.bin'),
+    single?get('expr/'+Math.floor(idx/100)+'/'+idx+'.bin'):null]);
+  if(seq!==sequence)return;
+  const stats=geneStats(raw,idx,g),hits=stats.reduce((s,v)=>s+v.n,0);
+  const sub=idx<g.hvg?'高变基因':single?'增补标记':'仅簇级统计';
+  const title=`<div class="geneTitle"><h2>${safe(symbol)}</h2><span class="badge">${sub}</span></div>`;
+  const summary=`<span class="hits">检出 <b>${fmt(hits)}</b> 个细胞 · ${pct(hits,cells.n)}</span>`;
+  note.innerHTML=icon('info')+'<span>检出率按簇内 UMI &gt; 0 的细胞占比计算。均值包含零值，单位为 log1p（每万 UMI）。2,000 个高变基因及 4 个增补标记提供逐细胞投影。点击簇可返回图谱。</span>';
+  if(single){
+    const expr=decodeGene(buf);
+    const sorted=expr.filter(x=>x>0).sort();
+    const cap=sorted[Math.floor(.99*(sorted.length-1))]||1;
+    const groups=expr.map(x=>x?Math.min(255,Math.round(66+189*x/cap)):0);
+    const high=(cap/4096).toFixed(2);
+    scene.innerHTML=search+plotShell(title+'<div class="actions">'+summary+tool('save','下载表达图')+'</div>',
+      '<div class="sideTitle"><h2>各簇表达</h2><span>按检出率排序</span></div>'+bars(stats,false),'genes');
+    $('.caption').innerHTML=scaleKey('表达量 · log1p','≥ '+high)+'<span>色阶上限为阳性细胞 P99</span>';
+    graph=new Scatter(cells,{kind:'gene',desc:symbol+' · 逐细胞表达',foot:'GSE131907 · log1p · P99 = '+high,
+      values:expr,groups,palette:ramp,tip:i=>tipCell(i,'<br>'+safe(symbol)+' · '+(expr[i]/4096).toFixed(3)),
+      click:i=>{location.hash='#atlas/c'+cells.cluster[i]}});
+  }else{
+    scene.innerHTML=search+`<div class="layout genes"><section class="card fullstats">
+      <div class="toolbar">${title}${summary}</div>${bars(stats,true)}</section>
+      <aside class="card inside"><h2>簇级检出与均值</h2><p>这个基因没有逐细胞分片。左表列出全部 26 个簇的实际统计量。</p>
+      <p class="quiet">未将簇均值填入单个细胞。选择快捷基因可查看逐细胞表达分布。</p>
+      <h3>检出率最高的簇</h3><a class="link" href="#atlas/c${stats[0].i}">${cName(stats[0].i)} →</a></aside></div>`;
+  }
+  setupSearch(g,upper);
+}
+function decodeSpots(raw) {
+  const n=3858;
+  if(raw.byteLength!==n*69)throw Error('空间分片长度异常');
+  const x=new Uint16Array(raw,0,n),y=new Uint16Array(raw,2*n,n);
+  const minX=Math.min(...x),minY=Math.min(...y);
+  const w=Math.max(...x)-minX,h=Math.max(...y)-minY;
+  const tls=new Uint8Array(raw,68*n,n);
+  const region=Array.from(tls.keys()).filter(i=>tls[i]===1);
+  const pitch=Math.min(...Array.from(x,(_,i)=>i?Math.hypot(x[i]-x[0],y[i]-y[0]):Infinity));
+  return {n,aspect:w/h,x:Float32Array.from(x,u=>(u-minX)/w),y:Float32Array.from(y,v=>(v-minY)/h),
+          weights:new Float32Array(raw,n*4,n*16),region,tls,pitch:pitch/w};
+}
+async function spaceView(param,seq) {
+  const raw=await get('spots.bin');
+  if(seq!==sequence)return;
+  const d=decodeSpots(raw);
+  const current=/^\d+$/.test(param)&&+param<16?+param:4;
+  const w=d.weights.subarray(current*d.n,(current+1)*d.n);
+  const max=Math.max(...w);
+  const groups=Uint8Array.from(w,v=>Math.round(255*v/max));
+  heading('空间权重图','10x Visium　/　肺鳞癌切片',[['组织内 spot','3,858'],['细胞大类','16'],['候选区 spot','142']]);
+  const picker=`<label class="pick"><span>细胞类型</span><select aria-label="细胞类型">${atlas.types.map((s,i)=>`<option value="${i}" ${i===current?'selected':''}>${s}</option>`).join('')}</select></label>`;
+  scene.innerHTML=plotShell(picker+'<div class="actions">'+sw('TLS 候选区')+tool('save','下载空间图')+'</div>',
+    `<div class="sideTitle"><h2>区域解读</h2><span class="badge amber">跨病理探索</span></div>
+    <div class="inside explore"><p class="overline">${dot('#cc6318')}B 谱系聚集区</p>
+    <h2>未成熟 TLS 候选</h2>
+    <p>按 B 谱系权重前 10% 的点，标出六邻接下最大的连通区域。切换细胞类型时，候选边界保持固定。</p>
+    <div class="summary"><div><strong>142</strong>区内 spot</div><div><strong>100</strong>检出 CD79A</div></div>
+    <h3>${atlas.types[current]} · 平均权重</h3>
+    ${[true,false].map(inside=>{
+      const a=w.filter((_,i)=>Boolean(d.tls[i])===inside),v=a.reduce((s,t)=>s+t,0)/a.length;
+      return `<div class="avg"><span>${inside?'区内':'区外'}</span><span class="track"><i style="width:${100*v/max}%"></i></span><b>${v.toFixed(4)}</b></div>`;
+    }).join('')}
+    <p class="quiet">条长以全片该类的单点最大权重为上限。模型权重无法直接换算成细胞比例。</p>
+    <a class="link" target="_blank" rel="noopener" href="https://github.com/2427272221/fushiproj/blob/main/notes/13_tls_ilc.md">核对 TLS 证据 ${icon('external')}</a></div>`,'spatial');
+  $('.pick select').onchange=e=>location.hash='#space/'+e.target.value;
+  $('.axes').remove();
+  $('.caption').innerHTML=scaleKey('模型权重',max.toFixed(3))+'<span id="tlsKey"><i class="ring"></i> TLS 候选区</span>';
+  note.innerHTML=icon('info')+'<span>肺腺癌参考投影至一张独立肺鳞癌切片，采用 Tangram 验证模型。仅探索空间定位，无法验证肺腺癌配对差异或确诊三级淋巴结构（TLS）。</span>';
+  const opts={space:true,kind:'space',desc:atlas.types[current]+' · 空间权重',foot:'肺鳞癌 · 跨病理探索 · 0 – '+max.toFixed(3),
+    tls:true,groups,tip:i=>`<strong>${atlas.types[current]} · ${w[i].toFixed(4)}</strong><br>${d.tls[i]?'TLS 候选区内':'候选区外'}`};
+  graph=new Scatter(d,opts);
+  $('.switch input').onchange=e=>{opts.tls=e.target.checked;$('#tlsKey').hidden=!opts.tls;graph.schedule()};
+}
+
+// 每条线连接该类两侧的汇总中位数。配对差值及其区间从配对统计表单独读取。
+async function compareView(param,seq) {
+  const data=await get('effects.json');
+  if(seq!==sequence)return;
+  heading('配对组成变化','GSE131907　/　手术样本',[['配对患者','10 对'],['纳入细胞','77,858'],['稳健变化','7 / 16']]);
+  const selected=Math.max(0,data.findIndex(d=>String(d.type)===param));
+  const rows=data.map((d,i)=>{
+    const a=d.normal[1],b=d.tumor[1],v=d.clr;
+    const y0=46-a*1.38,y1=46-b*1.38;
+    return `<a class="effectRow ${i===selected?'chosen':''}" href="#compare/${d.type}" ${i===selected?'aria-current="true"':''}>
+      <strong>${shortTypes[d.type]}</strong>
+      <span class="slope"><span>${a.toFixed(2)}</span>
+        <svg viewBox="0 0 78 52" aria-hidden="true">
+          <path d="M6 46H72M6 5H72" stroke="#e3ecee" stroke-dasharray="3 4"/>
+          <path d="M6 ${y0}L72 ${y1}" stroke="#8199a6" stroke-width="2"/>
+          <circle cx="6" cy="${y0}" r="4" fill="#3183b1"/><circle cx="72" cy="${y1}" r="4" fill="#ce6139"/>
+        </svg><span>${b.toFixed(2)}</span>
+      </span>
+      <span class="delta ${v<0?'neg':''}"><span><i style="width:${Math.abs(v)/3.3*50}%"></i></span><b>${sign(v)}</b></span>
+      <span class="qval">${d.q.toFixed(5)}</span></a>`;
+  }).join('');
+  const r=data[selected];
+  scene.innerHTML=`<div class="layout comparison">
+    <section class="card effects">
+      <div class="toolbar"><h2>7 项稳健变化</h2><div class="keys">${dot(originColors[0])}正常 ${dot(originColors[1])}肿瘤</div></div>
+      <div class="effectRow tableHead"><span>细胞大类</span><span>两侧中位数（%）</span><span>配对 ΔCLR</span><span>BH q</span></div>
+      ${rows}
+      <p class="quiet lineNote">连线表示 10 对样本两侧的比例中位数（统一纵轴 0–30%）。点击任一行查看配对差值。</p>
+    </section>
+    <aside class="card">
+      <div class="sideTitle"><h2>配对差值</h2><span>肿瘤 − 正常</span></div>
+      <div class="inside detail">
+        <h2>${atlas.types[r.type]}</h2>
+        <div class="effectBig ${r.delta<0?'neg':''}">${sign(r.delta)} <small>个百分点</small></div>
+        <div>患者内比例差中位数</div>
+        <p class="quiet">95% CI　${sign(r.ci[0])} 至 ${sign(r.ci[1])} 个百分点</p>
+        <div class="quartiles"><div>组织<span>中位数 [Q1, Q3] %</span></div>
+          ${[r.normal,r.tumor].map((t,i)=>`<div>${origins[i]}<span>${t[1].toFixed(2)} [${t[0].toFixed(2)}, ${t[2].toFixed(2)}]</span></div>`).join('')}
+        </div>
+        <h3>患者内 CLR 变化方向</h3>
+        <div class="split"><i style="width:${10*r.up}%"></i></div>
+        <div class="directions"><span>上升 ${r.up} 对</span><span>下降 ${r.down} 对</span></div>
+        <p class="quiet">每位患者等权。逐对计算差值再取中位数，结果可能与两侧中位数之差不同。</p>
+        <a class="link" href="#atlas/t${r.type}">在图谱中高亮 →</a>
+      </div>
+    </aside>
+  </div>
+  <details class="method"><summary>统计口径与稳健判据</summary><div>
+    <p>各样本以 16 类有效细胞为分母，含跨谱系增殖状态，排除簇 23–25。对零比例作乘法替换后，中心化对数比 CLR 表示该类相对于全部组分几何均值的自然对数比。ΔCLR 为 10 位患者各自肿瘤减正常的 CLR 差中位数。</p>
+    <p>配对 CLR 差做双侧精确 Wilcoxon 符号秩检验，16 项一起用 BH 校正。q &lt; 0.05 且与含活检、仅手术两套敏感性分析方向一致才列为稳健。原始比例差的逐项 95% 区间来自 10,000 次患者配对重采样。</p>
+  </div></details>`;
+  note.innerHTML=icon('info')+'<span>仅表示相对组成变化，不能推断绝对细胞数增减。q 值对应 16 类配对 CLR 检验。页面只展示汇总值，不提供个人轨迹。</span>';
+}
+async function route(){
+  const seq=++sequence;
+  graph?.destroy();graph=null;
+  const [key,raw='']=location.hash.slice(1).split('/');
+  const page=['atlas','gene','compare','space'].includes(key)?key:'atlas';
+  const nav=$('nav [aria-current]'),newPage=nav?.dataset.page!==page;
+  $$('nav a').forEach(a=>a.removeAttribute('aria-current'));
+  $('nav [data-page="'+page+'"]').setAttribute('aria-current','page');
+  note.textContent='';
+  if(newPage) window.scrollTo(0,0);
+  const timer=setTimeout(()=>{if(seq===sequence)scene.innerHTML='<div role="status" class="loading">正在载入图谱数据…</div>'},180);
+  try {
+    await initial;
+    if(seq!==sequence)return;
+    const param=decodeURIComponent(raw);
+    await ({atlas:atlasView,gene:geneView,space:spaceView,compare:compareView})[page](param,seq);
+    if(seq===sequence && !newPage && page==='compare' && innerWidth<=800) $('.comparison aside').scrollIntoView({block:'nearest'});
+  }catch(e){
+    if(seq!==sequence)return;
+    console.error(e);
+    scene.innerHTML='<div class="card loading">图谱数据未能载入，请检查网络。 <button class="link">重新加载</button></div>';
+    $('button',scene).onclick=()=>location.reload();
+  }finally{clearTimeout(timer)}
+}
+window.addEventListener('hashchange',route);
+route();

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#006e65">
+  <meta name="description" content="交互探索肺腺癌单细胞图谱、配对组成、基因检出和跨病理空间投影。由 pub.kk 基于公开数据整理。">
+  <meta name="author" content="pub.kk">
+  <title>肺腺癌图谱 · LUAD Atlas</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="data/atlas.json" as="fetch" crossorigin>
+  <link rel="preload" href="data/cells.bin" as="fetch" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">跳到图谱内容</a>
+  <header>
+    <div class="wrap mast">
+      <a href="#atlas" class="brand" aria-label="肺腺癌图谱首页"><img src="icon.svg" width="39" height="39" alt="">
+        <span>肺腺癌图谱<small>LUAD ATLAS</small></span>
+      </a>
+      <nav aria-label="图谱视图">
+        <a href="#atlas" data-page="atlas"><i data-icon="cells"></i>UMAP 图谱</a>
+        <a href="#compare" data-page="compare"><i data-icon="compare"></i>组成对比</a>
+        <a href="#gene/FOXP3" data-page="gene"><i data-icon="gene"></i>基因查询</a>
+        <a href="#space" data-page="space"><i data-icon="space"></i>空间视图</a>
+      </nav>
+      <div class="external">
+        <button class="plain" id="about" aria-haspopup="dialog"><i data-icon="info"></i>项目说明</button>
+        <a class="repo" target="_blank" rel="noopener" href="https://github.com/2427272221/fushiproj" aria-label="GitHub 仓库，在新标签页打开"><i data-icon="github"></i><span>GitHub</span><i data-icon="external"></i></a>
+      </div>
+    </div>
+  </header>
+  <main id="content" class="wrap" tabindex="-1">
+    <div class="intro">
+      <div><div class="eyebrow" id="source">GSE131907　/　scRNA-seq</div>
+        <h1 id="title">单细胞图谱</h1>
+      </div>
+      <dl id="metrics"><div><dt>细胞</dt><dd>96,699</dd></div><div><dt>细胞簇</dt><dd>26</dd></div><div><dt>细胞大类</dt><dd>16</dd></div></dl>
+    </div>
+    <div id="scene"><div class="loading" role="status">正在载入 96,699 个细胞…</div></div>
+    <noscript>请开启 JavaScript 以使用交互图谱。</noscript>
+    <p id="note"></p>
+  </main>
+  <footer class="wrap"><span>LUAD Atlas　·　pub.kk</span><a target="_blank" rel="noopener" href="https://github.com/2427272221/fushiproj/blob/main/notes/18_atlas.md">数据与方法 <i data-icon="external"></i></a></footer>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="modalHead"><h2 id="guide-title">项目说明与证据边界</h2><button class="icon" aria-label="关闭说明" id="close"><i data-icon="close"></i></button></div>
+    <div class="prose">
+      <p>这张图谱展示肺腺癌肿瘤与远端正常肺的细胞组成。GSE131907 共 16 位患者、26 份样本，质控后保留 96,699 个细胞。图谱采用 30 个主成分、Harmony 校正与 Leiden 0.8 聚类。</p>
+      <h3>如何读这四张图</h3>
+      <p><b>UMAP</b> 中每个点代表一个细胞，邻近表示转录特征相似。簇 3 混有 NK 与细胞毒 T，簇 5 的肿瘤上皮身份需验证。簇 23–25 的 104 个细胞单列待复核。</p>
+      <p><b>组成对比</b> 以 10 对手术样本为单位，比较捕获细胞的相对比例。7 项变化通过校正且在两套敏感性分析中同向。配对线只连接两侧汇总中位数。相对占比下降不能推出绝对细胞数减少。</p>
+      <p><b>基因查询</b> 显示每万 UMI 归一化后取 log1p 的表达。检出指原始 UMI 大于零，均值包含零值。未检出也可能受测序深度影响。</p>
+      <p><b>空间投影</b> 使用一张独立肺鳞癌切片。模型权重仅用于探索定位，无法直接读作细胞比例。B 谱系聚集区仍需病理复核。</p>
+      <h3>不同队列支持哪些方向？</h3>
+      <p>在统一的四组分分析中，原队列 10 对与独立队列 GSE154826 的 23 对均显示 Treg、B 谱系相对增加，NK 相对减少。TCGA-LUAD 的 509 例肿瘤与 59 份正常组织相比，Treg 和 B 谱系签名偏高，细胞毒淋巴签名偏低。bulk 信号无法分开 NK 和细胞毒 T 的贡献。</p>
+      <p>突变关联中，KEAP1 突变组 Treg 签名较低、EGFR 突变组细胞毒签名较低，均通过校正。STK11 的三项签名方向符合预期，KRAS 的三项均与预设相反，这六项都未通过校正。</p>
+      <p>496 例生存分析中，Treg 签名高组生存曲线较高。该签名可能同时反映免疫活跃的肿瘤环境。分析未校正分期等混杂因素，不能推断保护效应或独立预后价值。</p>
+      <div class="links"><a href="https://github.com/2427272221/fushiproj/blob/main/notes/14_replication.md" target="_blank" rel="noopener">独立队列复现 ↗</a><a href="https://github.com/2427272221/fushiproj/blob/main/notes/17_tcga_bridge.md" target="_blank" rel="noopener">TCGA 互证 ↗</a><a href="https://github.com/2427272221/fushiproj" target="_blank" rel="noopener">GitHub 仓库 ↗</a></div>
+      <p class="quiet">pub.kk · 网页仅提供汇总和去标识化的图谱数据，不含患者明细、样本编号或条码。</p>
+      <p id="timing" class="quiet" hidden></p>
+    </div>
+  </dialog>
+</body>
+</html>
