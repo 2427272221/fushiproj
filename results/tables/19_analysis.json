@@ -1,0 +1,26 @@
+{
+  "versions": {
+    "scanpy": "1.12.5",
+    "anndata": "0.13.5",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.10.0",
+    "umap-learn": "0.6.1",
+    "pynndescent": "0.8.2",
+    "leidenalg": "0.12.0",
+    "igraph": "1.0.0",
+    "numba": "0.68.1",
+    "torch": "2.15.0",
+    "matplotlib": "3.11.2"
+  },
+  "vote_k": 15,
+  "graph_k": 15,
+  "seed": 0,
+  "resolution": 0.8,
+  "metric": "euclidean",
+  "min_dist": 0.5,
+  "spread": 1.0,
+  "maxiter": 200,
+  "reference_16b_sha256_lf": "5c3a0d40553090c233751fbcd08661461ee1c9d35017d2dcc91e3674cafd8c14"
+}
