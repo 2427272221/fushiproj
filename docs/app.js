@@ -34,6 +34,84 @@ const scene = $('#scene'), note = $('#note');
 $('.skip').onclick=e=>{e.preventDefault();$('#content').focus()};
 const firstRoute=location.hash.slice(1).split('/')[0];
 const mobile=()=>matchMedia('(max-width: 800px)').matches;
+const narrativeRoot=$('#narrative'),narrativeCanvas=$('#narrative-canvas');
+const narrativeKey='fushiproj.narrative.20b';
+let narrativeIndex=0,narrativeObserver,narrativeResize;
+const isDirectEntry=()=>Boolean(location.search||location.hash);
+function narrativeWasSeen(){try{return localStorage.getItem(narrativeKey)==='1'}catch{return false}}
+function rememberNarrative(){try{localStorage.setItem(narrativeKey,'1')}catch{/* 无持久存储时仍允许本次浏览继续。 */}}
+function narrativeLabels(index){
+  return [
+    [['26 簇全景',50,47]],
+    [['Treg 高亮',54,40]],
+    [['簇 3 · NK / 细胞毒 T',47,57]],
+    [['B 谱系 · TLS 候选',54,45]],
+    [['23 对复现 + TCGA 509 例',50,50]]
+  ][index]||[];
+}
+function narrativeRender(index=narrativeIndex){
+  if(!narrativeCanvas||!cells)return;
+  const box=narrativeCanvas.getBoundingClientRect(),ratio=Math.min(devicePixelRatio||1,2);
+  if(!box.width||!box.height)return;
+  const w=Math.round(box.width*ratio),h=Math.round(box.height*ratio);
+  if(narrativeCanvas.width!==w||narrativeCanvas.height!==h){narrativeCanvas.width=w;narrativeCanvas.height=h}
+  const c=narrativeCanvas.getContext('2d'); if(!c)return;
+  c.setTransform(ratio,0,0,ratio,0,0);c.clearRect(0,0,box.width,box.height);
+  c.fillStyle='#f9fdfc';c.fillRect(0,0,box.width,box.height);
+  const pad=Math.min(box.width,box.height)*.08;
+  const sy=Math.min((box.width-2*pad)/cells.aspect,box.height-2*pad),sx=sy*cells.aspect;
+  const px=i=>box.width/2+(cells.x[i]-.5)*sx;
+  const py=i=>box.height/2+(cells.y[i]-.5)*sy;
+  const radius=Math.max(.7,Math.min(2.1,box.width/520));
+  for(let i=0;i<cells.n;i++){
+    const type=cells.type[i],cluster=cells.cluster[i];
+    let alpha=.31;
+    if(index===1)alpha=type===3?.94:.045;
+    else if(index===2)alpha=cluster===3?.035:.32;
+    else if(index===3)alpha=type===4?.94:.045;
+    else if(index===4)alpha=.28;
+    c.globalAlpha=alpha;c.fillStyle=colors[type];c.beginPath();c.arc(px(i),py(i),radius,0,Math.PI*2);c.fill();
+  }
+  c.globalAlpha=1;c.strokeStyle='#8bbab355';c.lineWidth=1;c.strokeRect(pad,pad,box.width-2*pad,box.height-2*pad);
+  const ann=$('#narrative-annotation');ann.replaceChildren();
+  for(const [text,left,top] of narrativeLabels(index)){const tag=document.createElement('span');tag.textContent=text;tag.style.left=left+'%';tag.style.top=top+'%';ann.append(tag)}
+}
+function updateNarrative(index){
+  narrativeIndex=Math.max(0,Math.min(4,index));
+  $$('#narrative [data-narrative-step]').forEach((b,i)=>{
+    if(i===narrativeIndex)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
+  });
+  $('#narrative-count').textContent=String(narrativeIndex+1);
+  $$('.narrative-step',narrativeRoot).forEach((s,i)=>s.classList.toggle('is-active',i===narrativeIndex));
+  narrativeRender();
+}
+function openNarrative(){
+  if(!narrativeRoot||isDirectEntry()||narrativeWasSeen())return;
+  narrativeRoot.removeAttribute('hidden');narrativeRoot.setAttribute('aria-hidden','false');
+  document.body.classList.add('narrative-open');
+  updateNarrative(0);
+  const steps=$$('.narrative-step',narrativeRoot);
+  if('IntersectionObserver' in window){
+    narrativeObserver?.disconnect();
+    narrativeObserver=new IntersectionObserver(entries=>{
+      const visible=entries.filter(e=>e.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
+      if(visible)updateNarrative(+visible.target.dataset.narrativeIndex);
+    },{root:null,rootMargin:'-28% 0px -48% 0px',threshold:[.18,.45,.7]});
+    steps.forEach(s=>narrativeObserver.observe(s));
+  }else steps.forEach((s,i)=>s.addEventListener('focus',()=>updateNarrative(i)));
+  $$('#narrative [data-narrative-step]').forEach(button=>button.onclick=()=>{
+    const target=steps[+button.dataset.narrativeStep];target?.scrollIntoView({behavior:motion?.matches?'smooth':'auto',block:'start'});
+  });
+  narrativeResize=()=>narrativeRender();window.addEventListener('resize',narrativeResize,{passive:true});
+}
+function closeNarrative(){
+  if(!narrativeRoot)return;
+  rememberNarrative();narrativeObserver?.disconnect();narrativeObserver=null;
+  if(narrativeResize){window.removeEventListener('resize',narrativeResize);narrativeResize=null}
+  narrativeRoot.setAttribute('hidden','');narrativeRoot.setAttribute('aria-hidden','true');document.body.classList.remove('narrative-open');
+}
+// 直达入口和末幕按钮沿用 query 路由，先记录已看过状态再交给浏览器导航。
+narrativeRoot?.addEventListener('click',e=>{if(e.target.closest('a[href^="?view="]'))rememberNarrative()});
 const cache = new Map();
 async function get(file) {
   if(!cache.has(file)) {
@@ -150,7 +228,8 @@ class Scatter {
   constructor(data, options) {
     this.d=data;
     this.o=options;
-    this.el=$('canvas');
+    // 叙事舞台与探索器各有画布，探索器必须只绑定当前视图的画布。
+    this.el=$('#scene canvas');
     this.ctx=this.el.getContext('2d',{alpha:false});
     this.bubble=$('.bubble');
     this.el.setAttribute('aria-label',options.desc+'。方向键平移，加减号缩放，0 复位。');
@@ -270,18 +349,19 @@ class Scatter {
       performance.mark('atlas-'+o.kind+'-drawn');
       this.el.dataset.drawn='true';
       // 用下一帧记录导航开始至首次画布绘制完成的耗时，供现场核验。仅本地显示。
-      if(sequence===1 && o.kind==='atlas' && (!firstRoute||firstRoute==='atlas')){
+      if(sequence===1 && o.kind==='atlas' && !isDirectEntry() && (!firstRoute||firstRoute==='atlas')){
         requestAnimationFrame(()=>{
           const timing=$('#timing');
           timing.textContent='本次首屏 UMAP 绘制耗时 '+(performance.now()/1000).toFixed(2)+' 秒（本机测量，含网络加载）。';
           timing.hidden=false;
           const curtain=$('#signature');
           if(curtain&&sequence===1&&(curtain.open||curtain.dataset.deferred)){
+            curtain.addEventListener('close',openNarrative,{once:true});
             try{
               if(!curtain.open)curtain.showModal();
               showSignature(curtain,o.labels);
             }catch{curtain.close()}
-          }
+          }else openNarrative();
         });
       }
     }
@@ -799,7 +879,10 @@ async function route(){
   const seq=++sequence;
   stopEffects();
   graph?.destroy();graph=null;
-  const [key,raw='']=location.hash.slice(1).split('/');
+  const [hashKey,hashRaw='']=location.hash.slice(1).split('/');
+  const query=new URLSearchParams(location.search),queryView=query.get('view');
+  const key=hashKey||queryView||'';
+  const raw=hashRaw||(key==='gene'?query.get('gene')||'FOXP3':'');
   const page=['atlas','gene','compare','space'].includes(key)?key:'atlas';
   const nav=$('nav [aria-current]'),newPage=nav?.dataset.page!==page;
   $$('nav a').forEach(a=>a.removeAttribute('aria-current'));

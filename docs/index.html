@@ -14,6 +14,71 @@
   <script defer src="app.js?v=20c"></script>
 </head>
 <body>
+  <section id="narrative" hidden aria-label="滚动叙事证据链">
+    <div class="narrative-stage" aria-live="polite">
+      <div class="narrative-head">
+        <div>
+          <div class="narrative-kicker">20B · ROLLING EVIDENCE</div>
+          <h1>从全景到三方同向</h1>
+        </div>
+        <div class="narrative-progress" role="group" aria-label="叙事幕进度">
+          <button type="button" data-narrative-step="0" aria-label="第 1 幕" aria-current="step"></button>
+          <button type="button" data-narrative-step="1" aria-label="第 2 幕"></button>
+          <button type="button" data-narrative-step="2" aria-label="第 3 幕"></button>
+          <button type="button" data-narrative-step="3" aria-label="第 4 幕"></button>
+          <button type="button" data-narrative-step="4" aria-label="第 5 幕"></button>
+          <span><b id="narrative-count">1</b> / 5</span>
+        </div>
+      </div>
+      <div class="narrative-canvas-wrap">
+        <canvas id="narrative-canvas" aria-label="滚动叙事 UMAP 舞台"></canvas>
+        <div class="narrative-annotation" id="narrative-annotation"></div>
+      </div>
+      <div class="narrative-boundary">证据边界：配对结果是回收细胞的相对比例，不能推出绝对细胞数；空间图来自独立肺鳞癌切片，TLS 仍是候选。</div>
+      <a class="narrative-direct" href="?view=atlas">直接探索 <span aria-hidden="true">↗</span></a>
+    </div>
+    <div class="narrative-steps">
+      <article class="narrative-step" data-narrative-index="0" tabindex="-1">
+        <p class="narrative-overline">第 1 幕 · 全景</p>
+        <h2>先钉住 26 簇全景</h2>
+        <p>96,699 个质控后细胞落在同一张 UMAP 舞台。后续变化都回到这个全图参照。</p>
+        <div class="narrative-card"><b>26</b><span>细胞簇</span><b>16</b><span>大类</span><b>96,699</b><span>细胞</span></div>
+        <p class="narrative-source">来源：`notes/12_integrated_report.md`，方法与全图规模。</p>
+      </article>
+      <article class="narrative-step" data-narrative-index="1" tabindex="-1">
+        <p class="narrative-overline">第 2 幕 · Treg</p>
+        <h2>Treg 相对占比上升</h2>
+        <p>全图配对主分析中，Treg 在肿瘤侧相对占比增加。卡片同时保留比例差、ΔCLR 和校正后 q 值。</p>
+        <div class="narrative-card metrics-card"><div><small>相对比例差</small><b>+3.58 pp</b></div><div><small>ΔCLR</small><b>+0.908</b></div><div><small>q</small><b>0.0156</b></div></div>
+        <p class="narrative-source">来源：`notes/12_integrated_report.md` 表 2；`docs/data/effects.json` type 3。</p>
+      </article>
+      <article class="narrative-step" data-narrative-index="2" tabindex="-1">
+        <p class="narrative-overline">第 3 幕 · NK / 细胞毒</p>
+        <h2>混合簇变暗，表述只到相对比例</h2>
+        <p>原簇 3 的 NK/细胞毒 T 混合群相对占比下降。这里的“下降”不是绝对细胞数减少，舞台只把该簇压暗以保留边界。</p>
+        <div class="narrative-card metrics-card negative"><div><small>相对比例差</small><b>−10.96 pp</b></div><div><small>ΔCLR</small><b>−1.336</b></div><div><small>q</small><b>0.0188</b></div></div>
+        <p class="narrative-source">来源：`notes/12_integrated_report.md` 表 2；原簇 3 共 10,043 个细胞，含 NK 与细胞毒 T。</p>
+      </article>
+      <article class="narrative-step" data-narrative-index="3" tabindex="-1">
+        <p class="narrative-overline">第 4 幕 · B / TLS 候选</p>
+        <h2>B 谱系聚集，TLS 仍只列候选</h2>
+        <p>独立肺鳞癌切片的最大 B 谱系候选区有 142 个 spot，其中 100 个检出 CD79A。B、T、CXCL13 同点信号支持复核优先级，不能写成已确诊 TLS。</p>
+        <div class="narrative-card metrics-card"><div><small>全图相对比例差</small><b>+5.61 pp</b></div><div><small>ΔCLR</small><b>+2.058</b></div><div><small>q</small><b>0.0104</b></div></div>
+        <p class="narrative-source">来源：`notes/13_tls_ilc.md`（142 / 3,716 spot，CD79A 100 / 142）；`notes/12_integrated_report.md` 表 2。</p>
+      </article>
+      <article class="narrative-step" data-narrative-index="4" tabindex="-1">
+        <p class="narrative-overline">第 5 幕 · 跨队列 + TCGA</p>
+        <h2>三方同向，证据边界仍在</h2>
+        <p>独立 GSE154826 的 23 对和 TCGA-LUAD 主集 509 例都沿同一方向。bulk 签名不能拆开 NK 与细胞毒 T 的贡献，三方一致支持方向，不等于因果。</p>
+        <div class="narrative-proof-grid">
+          <div><strong>23 对</strong><span>GSE154826</span><small>Treg +0.645 · NK −1.347 · B +1.206<br>三项 q ≤ 5.96×10⁻⁶，22/23 同向</small></div>
+          <div><strong>509 例</strong><span>TCGA-LUAD</span><small>Treg / B 签名高，细胞毒淋巴低<br>58 对自身配对同向：53 / 45 / 45</small></div>
+        </div>
+        <p class="narrative-source">来源：`notes/14_replication.md` 表；`notes/17_tcga_bridge.md` 表 17A。</p>
+        <a class="narrative-finish" href="?view=atlas">结束叙事，进入探索器 <span aria-hidden="true">→</span></a>
+      </article>
+    </div>
+  </section>
   <a class="skip" href="#content">跳到图谱内容</a>
   <header>
     <div class="wrap mast">
