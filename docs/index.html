@@ -10,8 +10,8 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preload" href="data/atlas.json" as="fetch" crossorigin fetchpriority="high">
   <link rel="preload" href="data/cells.bin" as="fetch" crossorigin fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=20a">
-  <script defer src="app.js?v=20a"></script>
+  <link rel="stylesheet" href="style.css?v=20c">
+  <script defer src="app.js?v=20c"></script>
 </head>
 <body>
   <a class="skip" href="#content">跳到图谱内容</a>
@@ -62,5 +62,75 @@
       <p id="timing" class="quiet" hidden></p>
     </div>
   </dialog>
+  <dialog id="signature" aria-labelledby="sig-title" aria-describedby="sig-note">
+    <div class="sig-shell">
+      <div class="sig-line"><span><img src="icon.svg" width="32" height="32" alt="">LUAD ATLAS</span><b>pub.kk</b></div>
+      <div class="sig-body">
+        <div class="sig-copy">
+          <div class="sig-source">GSE131907　/　scRNA-seq</div>
+          <h2 id="sig-title" aria-label="肺腺癌单细胞图谱">肺腺癌<span aria-hidden="true">单细胞图谱</span></h2>
+          <p>96,699 个细胞　·　26 个簇　·　16 大类</p>
+        </div>
+        <div id="sig-field" aria-hidden="true">
+          <div class="sig-tags"></div>
+          <div class="sig-pending">正在载入图谱…</div>
+        </div>
+        <button type="button" id="sig-skip" autofocus>跳过动画，直接探索
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+        </button>
+      </div>
+      <div class="sig-line"><p id="sig-note">示意过渡，非同一细胞追踪</p><span id="sig-stage">DNA  →  UMAP</span></div>
+    </div>
+  </dialog>
+  <script>
+    // 在首绘前判定，直达和复访不闪幕。即使主脚本或数据尚在路上，也能跳过。
+    (function (box) {
+      const key='fushiproj.signature.20c';
+      try {
+        if (!box.showModal || localStorage.getItem(key)) return;
+        localStorage.setItem(key,'1');
+        if (location.search || location.hash) return;
+        // 延迟打开时 close() 对未打开的对话框无效，超时或离开页面也要取消待播状态。
+        const leave=()=>{if(box.open)box.close();dispose()};
+        box.querySelector('button').onclick=leave;
+        const events=['hashchange','popstate','pagehide'];
+        events.forEach(name=>window.addEventListener(name,leave));
+        const limit=setTimeout(leave,12000);
+        function dispose(){
+          clearTimeout(limit);
+          events.forEach(name=>window.removeEventListener(name,leave));
+          box.remove();
+        }
+        box.addEventListener('close',dispose,{once:true});
+        const rich=!(navigator.hardwareConcurrency<=2 || navigator.deviceMemory<=2 || navigator.connection?.saveData) &&
+          matchMedia('(min-width:801px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none)').matches;
+        // 移动端、弱设备和减少动态时只保留静态降级，等首张 UMAP 完成后再打开，避免拖慢首绘。
+        if(!rich){box.dataset.deferred='1';return}
+        box.showModal();
+        // 网络等待期间先描出双链。使用与粒子首帧相同的轴、相位和螺距。
+        // 装饰路径放到首个空闲帧，避免和首屏 UMAP 的数据解码争用关键路径。
+        requestAnimationFrame(()=>{
+          if(!box.open)return;
+          function point(u,side){
+            const phase=u*16.65-.36;
+            const x=(u-.5)*1040+Math.cos(phase)*side*26;
+            const y=Math.sin(phase)*side*(157+7*Math.cos(phase*2));
+            return Math.round(x)+' '+Math.round(y);
+          }
+          let chains='',rungs='';
+          for(const side of [-1,1]){
+            for(let i=0;i<=210;i++)chains+=(i?'L':'M')+point(i/210,side);
+          }
+          for(let i=0;i<36;i++){
+            const u=(i+.5)/36;
+            rungs+='M'+point(u,-1)+'L'+point(u,1);
+          }
+          box.classList.add('seed');
+          box.querySelector('.sig-pending').innerHTML='<svg viewBox="-500 -500 1000 1000" fill="none" stroke="currentColor" stroke-linecap="round"><g transform="rotate(-28.37)"><path d="'+rungs+'" stroke-width="3" stroke-dasharray="1 6"/><path d="'+chains+'" stroke-width="14" opacity=".15"/><path d="'+chains+'" stroke-width="7" stroke-dasharray="1 10"/></g></svg>';
+        });
+      } catch { /* 无持久存储或模态支持时直接使用探索器。 */ }
+      finally { if (!box.open && !box.dataset.deferred) box.remove() }
+    })(document.getElementById('signature'));
+  </script>
 </body>
 </html>

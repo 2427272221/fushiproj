@@ -102,6 +102,49 @@ function roundedRect(ctx,x,y,w,h,r){
   if(ctx.roundRect) ctx.roundRect(x,y,w,h,r); else ctx.rect(x,y,w,h);
 }
 
+// 默认大类图中所有点都在白色画布内。让浏览器用原来的圆点、透明度和混合规则，
+// 先算出叠在 0–255 各级灰底上的结果。RGB 分量独立，逐点按原顺序查表即可还原重叠处。
+function drawOverview(ctx,sprites,size,d,l,t,sx,sy,ratio){
+  const {width:w,height:h}=ctx.canvas;
+  const strip=document.createElement('canvas');
+  strip.width=256*size;strip.height=sprites.length*size;
+  const g=strip.getContext('2d',{alpha:false});
+  if(!g)return false;
+  const ramp=g.createImageData(strip.width,strip.height),rowBytes=4*strip.width;
+  for(let i=0;i<rowBytes;i+=4){
+    const v=Math.floor(i/(4*size));
+    ramp.data[i]=ramp.data[i+1]=ramp.data[i+2]=v;
+    ramp.data[i+3]=255;
+  }
+  for(let i=rowBytes;i<ramp.data.length;i+=rowBytes)ramp.data.copyWithin(i,0,rowBytes);
+  g.putImageData(ramp,0,0);
+  g.globalAlpha=ctx.globalAlpha;
+  for(let k=0;k<sprites.length;k++){
+    const pattern=g.createPattern(sprites[k],'repeat');
+    if(!pattern)return false;
+    g.fillStyle=pattern;
+    g.fillRect(0,k*size,strip.width,size);
+  }
+  let blend;
+  try{blend=g.getImageData(0,0,strip.width,strip.height).data}
+  catch{return false} // 浏览器限制画布回读时，沿用逐点绘制。
+  const image=ctx.createImageData(w,h),pixels=image.data,step=size*4,half=size/2;
+  pixels.fill(255);
+  for(let i=0;i<d.n;i++){
+    const left=Math.round((l+sx*d.x[i])*ratio-half),top=Math.round((t+sy*d.y[i])*ratio-half);
+    for(let row=0;row<size;row++){
+      let p=4*((top+row)*w+left),q=(d.type[i]*size+row)*rowBytes;
+      for(let j=0;j<size;j++,p+=4,q+=4){
+        pixels[p]=blend[q+step*pixels[p]];
+        pixels[p+1]=blend[q+1+step*pixels[p+1]];
+        pixels[p+2]=blend[q+2+step*pixels[p+2]];
+      }
+    }
+  }
+  ctx.putImageData(image,0,0);
+  return true;
+}
+
 // 坐标按等比例投影，视窗平移或缩放时合并到下一帧。标签只作引导，不改变点的位置。
 class Scatter {
   constructor(data, options) {
@@ -232,6 +275,13 @@ class Scatter {
           const timing=$('#timing');
           timing.textContent='本次首屏 UMAP 绘制耗时 '+(performance.now()/1000).toFixed(2)+' 秒（本机测量，含网络加载）。';
           timing.hidden=false;
+          const curtain=$('#signature');
+          if(curtain&&sequence===1&&(curtain.open||curtain.dataset.deferred)){
+            try{
+              if(!curtain.open)curtain.showModal();
+              showSignature(curtain,o.labels);
+            }catch{curtain.close()}
+          }
         });
       }
     }
@@ -247,7 +297,20 @@ class Scatter {
       c.globalAlpha=pass?(active ? .92 : .78):.48;
       const radius=pass?(active?r*1.28:r):r*.76;
       // 每层半径固定，直接用调色板下标复用圆点，避免对每个细胞拼接字符串。
-      const sprites=[],size=Math.ceil(radius*2*ratio),u=size/2;
+      const size=Math.ceil(radius*2*ratio),u=size/2;
+      const makeDot=color=>{
+        const sprite=document.createElement('canvas');
+        sprite.width=sprite.height=size;
+        const ctx=sprite.getContext('2d');
+        ctx.fillStyle=color;
+        ctx.beginPath();ctx.arc(u,u,radius*ratio,0,Math.PI*2);ctx.fill();
+        return sprite;
+      };
+      // 仅优化首次绘制，并限制额外图像缓冲区的大小。交互重绘沿用原路径。
+      if(!this.first&&!active&&o.groups===d.type&&z===1&&this.dx===0&&this.dy===0&&
+         size<=12&&ratio>=.5&&w>56&&h>56&&c.canvas.width*c.canvas.height<=4000000&&
+         drawOverview(c,o.palette.map(makeDot),size,d,l,t,sx,sy,ratio))continue;
+      const sprites=[];
       for(let i=0;i<d.n;i++){
         const x=l+sx*d.x[i],y=t+sy*d.y[i];
         if(x< -8||x>w+8||y< -8||y>h+8)continue;
@@ -255,13 +318,7 @@ class Scatter {
         if(active && Boolean(pass)!==(o.values?g>0:g===selected))continue;
         const key=pass?g:0;
         let sprite=sprites[key];
-        if(!sprite){
-          sprite=sprites[key]=document.createElement('canvas');
-          sprite.width=sprite.height=size;
-          const ctx=sprite.getContext('2d');
-          ctx.fillStyle=pass?o.palette[g]:'#c5d1d7';
-          ctx.beginPath();ctx.arc(u,u,radius*ratio,0,Math.PI*2);ctx.fill();
-        }
+        if(!sprite)sprite=sprites[key]=makeDot(pass?o.palette[g]:'#c5d1d7');
         c.drawImage(sprite,Math.round(x*ratio-u),Math.round(y*ratio-u));
       }
     }
@@ -322,14 +379,32 @@ class Scatter {
 // 标签锚点取定版坐标的簇中位数，避免多簇大类的标签漂在空白区。
 function anchors(mode) {
   if(mode==='origin') return null;
-  // 原坐标已是 Float32。按簇预分配并用类型数组的数值排序，仍取原来的中间下标。
+  // 仅在簇内副本上做选择，避免为一个中位数排序全部细胞。偶数长度仍取靠右下标。
   const xs=atlas.clusters.map(c=>new Float32Array(c.n)),ys=atlas.clusters.map(c=>new Float32Array(c.n));
   const next=new Uint32Array(atlas.clusters.length);
   for(let i=0;i<cells.n;i++){
     const c=cells.cluster[i],j=next[c]++;
     xs[c][j]=cells.x[i];ys[c][j]=cells.y[i];
   }
-  const med=a=>a.sort()[a.length>>1];
+  function med(a){
+    const mid=a.length>>1;
+    let lo=0,hi=a.length-1;
+    while(lo<hi){
+      let i=lo,j=hi;
+      const pivot=a[(lo+hi)>>1];
+      while(i<=j){
+        while(a[i]<pivot)i++;
+        while(a[j]>pivot)j--;
+        if(i<=j){
+          const v=a[i];a[i++]=a[j];a[j--]=v;
+        }
+      }
+      if(mid<=j)hi=j;
+      else if(mid>=i)lo=i;
+      else break;
+    }
+    return a[mid];
+  }
   const names=['CD4 T','CD8 T','巨噬细胞','NK / T','巨噬细胞','肿瘤上皮*','AT2','B 谱系','炎症单核','Treg','间质','肥大细胞','树突状细胞','增殖','内皮','B 谱系','巨噬细胞','气道上皮','AT1','间质','气道上皮','内皮','树突状细胞'];
   return atlas.clusters.flatMap(({type},i)=>{
     if(mode==='type'&&(i>=23||[16,19,20,21,22].includes(i)))return [];
@@ -381,7 +456,8 @@ function atlasView(param) {
     const k=keys.indexOf(mode);
     const labels=[shortTypes,atlas.clusters.map((d,i)=>i+' · '+d.label),origins][k];
     const counts=labels.map(()=>0);
-    for(const g of cells[mode])counts[g]++;
+    const groups=cells[mode];
+    for(let i=0;i<groups.length;i++)counts[groups[i]]++;
     const max=Math.max(...counts);
     side.innerHTML=`<div class="sideTitle"><h2>${choices[k]}</h2><span>细胞数</span></div>
       <div class="legend ${mode}">${labels.map((v,i)=>`<button aria-pressed="${i===focus}" title="${mode==='cluster'?'查看簇标记':'点击高亮'} · ${v} · ${pct(counts[i],cells.n)}">
@@ -760,9 +836,231 @@ async function route(){
   }catch(e){
     if(seq!==sequence)return;
     console.error(e);
+    $('#signature[open]')?.close();
     scene.innerHTML='<div class="card loading">图谱数据未能载入，请检查网络。 <button class="link">重新加载</button></div>';
     $('button',scene).onclick=()=>location.reload();
   }finally{clearTimeout(timer)}
 }
 window.addEventListener('hashchange',route);
 route();
+
+// 20C · 把 26 个簇的比例按最大余数法分配到整数名额，再在簇内无放回等概率抽取。
+// 只保留公开画布中的行下标，不另存坐标，也不把待复核的小簇归入已注释的大类。
+function signatureSample(size){
+  const left=atlas.clusters.map(c=>c.n);
+  const quotas=left.map(n=>n*size/cells.n),need=quotas.map(Math.floor);
+  const order=left.map((_,i)=>i).sort((a,b)=>(quotas[b]-need[b])-(quotas[a]-need[a]));
+  const extra=size-need.reduce((a,b)=>a+b,0);
+  for(let i=0;i<extra;i++)need[order[i]]++;
+  let seed=131907,at=0;
+  const ids=new Uint32Array(size);
+  for(let i=0;i<cells.n;i++){
+    seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+    const c=cells.cluster[i];
+    if(seed/4294967296*left[c]--<need[c]){
+      ids[at++]=i;
+      need[c]--;
+    }
+  }
+  return ids;
+}
+
+// 每粒只上传一次。沿螺旋轴匹配终点的投影秩，让相邻粒子成束舒展，避免全屏随机对穿。
+function signatureFlow(canvas,ids,box){
+  const gl=canvas.getContext('webgl',{antialias:false,depth:false,failIfMajorPerformanceCaveat:true});
+  if(!gl)return null;
+  const program=gl.createProgram();
+  function attach(kind,source){
+    const shader=gl.createShader(kind);
+    gl.shaderSource(shader,source);
+    gl.compileShader(shader);
+    gl.attachShader(program,shader);
+    gl.deleteShader(shader);
+  }
+  attach(gl.VERTEX_SHADER,`
+    precision highp float;
+    attribute vec2 target;
+    attribute vec3 color;
+    attribute vec4 helix;
+    uniform vec2 extent;
+    uniform float time, diameter;
+    varying vec4 ink;
+    void main(){
+      float u=helix.x, strand=helix.y, noise=helix.z, spread=helix.w;
+      float age=clamp((time-.42)*.5,0.,1.);
+      float onset=.40*u+.045*noise;
+      float p=smoothstep(onset,onset+.555,age);
+      float phase=u*16.65-.36+time*.85;
+      float depth=cos(phase)*strand;
+      vec2 axis=normalize(vec2(1.,-.54)), normal=vec2(-axis.y,axis.x);
+      float radius=.157+.007*cos(phase*2.);
+      vec2 start=axis*((u-.5)*1.04+depth*.026)+normal*(sin(phase)*strand*radius+spread);
+      float arc=p*(1.-p)*4.;
+      vec2 drift=normal*(.088*strand+.075*sin(u*10.+3.*p)+noise*.045)
+                 +axis*(.045*cos(phase+3.*p)+spread*1.6);
+      vec2 point=mix(start,target,p)+arc*drift;
+      gl_Position=vec4(point*extent*vec2(1.,-1.),0.,1.);
+      float tint=smoothstep(.16,.88,p);
+      float light=.5+.5*depth;
+      float size=mix(.65+light*.5,1.,p);
+      gl_PointSize=diameter*size;
+      vec3 teal=mix(vec3(.01,.30,.28),vec3(.02,.62,.58),light);
+      ink=vec4(mix(teal,color,tint),mix(.36+.48*light,.88,p));
+    }`);
+  attach(gl.FRAGMENT_SHADER,`
+    precision mediump float;
+    varying vec4 ink;
+    void main(){
+      float a=ink.a*(1.-smoothstep(.23,.5,length(gl_PointCoord-.5)));
+      gl_FragColor=vec4(ink.rgb*a,a);
+    }`);
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))return null;
+  gl.useProgram(program);
+  const {w,h,sy,ratio}=box;
+  gl.uniform2f(gl.getUniformLocation(program,'extent'),2*sy/w,2*sy/h);
+  gl.uniform1f(gl.getUniformLocation(program,'diameter'),Math.max(2.35,sy/195)*ratio);
+  const time=gl.getUniformLocation(program,'time');
+  const rgb=colors.map(hex=>hex.slice(1).match(/../g).map(v=>parseInt(v,16)/255));
+  const points=new Float32Array(ids.length*9);
+  const {x,y,type,aspect}=cells;
+  const along=i=>x[i]*aspect-.54*y[i];
+  ids.sort((i,j)=>along(i)-along(j));
+  let seed=20;
+  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  for(let j=0;j<ids.length;j++){
+    const i=ids[j],k=j*9;
+    points[k]=(x[i]-.5)*aspect;points[k+1]=y[i]-.5;
+    points.set(rgb[type[i]],k+2);
+    // 两条带状链及 36 组横档共用同一批粒子。疏密、明暗只影响示意起点。
+    const rung=j%5===0,u=j/(ids.length-1);
+    points[k+5]=rung?(Math.floor(u*36)+.5)/36+(rand()-.5)*.003:u;
+    points[k+6]=rung?rand()*2-1:(j%2?1:-1)+(rand()-.5)*.08;
+    points[k+7]=rand();
+    points[k+8]=(rand()+rand()+rand()-1.5)*(rung ? .003 : .016);
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER,points,gl.STATIC_DRAW);
+  for(const [name,n,offset] of [['target',2,0],['color',3,2],['helix',4,5]]){
+    const loc=gl.getAttribLocation(program,name);
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc,n,gl.FLOAT,false,36,offset*4);
+  }
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  return seconds=>{
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform1f(time,seconds);
+    gl.drawArrays(gl.POINTS,0,ids.length);
+  };
+}
+
+// 与探索器共用归一化方向、长宽比和全量簇中位数。标签只选几个分散的代表，给簇形留白。
+function showSignature(root,labels){
+  const field=$('#sig-field'),tags=$('.sig-tags',field),title=$('#sig-title span');
+  const text=title.textContent, compact=mobile()||matchMedia('(pointer:coarse)').matches;
+  const ids=signatureSample(compact?8000:16000);
+  const weak=navigator.hardwareConcurrency<=2 || navigator.deviceMemory<=2 || navigator.connection?.saveData;
+  let frame,timer,canvas;
+  function stop(){
+    cancelAnimationFrame(frame);
+    clearTimeout(timer);
+    motion.removeEventListener?.('change',still);
+    window.removeEventListener('resize',still);
+    document.removeEventListener('visibilitychange',background);
+    title.textContent=text;
+  }
+  function background(){if(document.hidden)root.close()}
+  root.addEventListener('close',stop,{once:true});
+  function prepare(){
+    const w=field.clientWidth,h=field.clientHeight,ratio=Math.min(devicePixelRatio||1,2);
+    const sy=Math.min(w/cells.aspect,h)*.91;
+    canvas?.remove();
+    canvas=document.createElement('canvas');
+    canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
+    field.prepend(canvas);
+    return {w,h,sy,ratio};
+  }
+  function land({w,h,sy},moving){
+    root.dataset.phase='umap';
+    $('#sig-stage').textContent='UMAP · 抽样 '+fmt(ids.length);
+    const names=w<460||h<400?['巨噬细胞','CD4 T','B 谱系','AT2']:['巨噬细胞','CD4 T','NK / T','B 谱系','AT2','内皮'];
+    tags.replaceChildren();
+    for(const name of names){
+      const [x,y]=labels.find(d=>d[2]===name);
+      const tag=document.createElement('span');
+      tag.textContent=name;
+      tag.style.left=(w/2+(x-.5)*sy*cells.aspect)+'px';
+      tag.style.top=(h/2+(y-.5-(name==='B 谱系'?-.084:.106))*sy)+'px';
+      tags.append(tag);
+    }
+    if(moving)tags.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],
+      {duration:380,easing:'cubic-bezier(.2,.8,.3,1)'});
+    timer=setTimeout(()=>{
+      if(!root.open)return;
+      if(moving&&motion.matches){
+        root.animate([{opacity:1},{opacity:0}],{duration:240,fill:'forwards'}).onfinish=()=>root.close();
+      }else root.close();
+    },moving?1430:1850);
+  }
+  function still(){
+    if(!root.open)return;
+    stop();
+    root.dataset.mode='static';
+    const box=prepare(),{w,h,sy,ratio}=box;
+    const c=canvas.getContext('2d');
+    if(!c){root.close();return}
+    c.scale(ratio,ratio);
+    c.globalAlpha=.83;
+    const radius=Math.max(.77,sy/(compact?330:450));
+    // 静态路径只画一次，不申请 WebGL 上下文，不启动动画循环。
+    for(const i of ids){
+      c.fillStyle=colors[cells.type[i]];
+      c.beginPath();
+      c.arc(w/2+(cells.x[i]-.5)*sy*cells.aspect,h/2+(cells.y[i]-.5)*sy,radius,0,Math.PI*2);
+      c.fill();
+    }
+    land(box,false);
+  }
+  if(!motion.matches||compact||weak||!tags.animate)return still();
+  const box=prepare();
+  let draw;
+  try{draw=signatureFlow(canvas,ids,box)}catch{/* 驱动拒绝初始化时切到静态图。 */}
+  if(!draw)return still();
+  canvas.addEventListener('webglcontextlost',still,{once:true});
+  motion.addEventListener?.('change',still);
+  window.addEventListener('resize',still,{once:true});
+  document.addEventListener('visibilitychange',background);
+  root.dataset.mode='flow';
+  root.dataset.phase='dna';
+  const letters=Array.from(text,(_,i)=>{
+    const el=document.createElement('i');
+    el.className='base';
+    el.textContent='ACGTA'[i];
+    return el;
+  });
+  title.replaceChildren(...letters);
+  let last=-1,start;
+  function advanceSignature(now){
+    if(!root.open)return;
+    start??=now;
+    const ms=now-start;
+    if(ms>=420&&root.dataset.phase==='dna')root.dataset.phase='flow';
+    const step=Math.floor(ms/68);
+    if(step!==last&&last<21){
+      last=step;
+      letters.forEach((el,i)=>{
+        const decoded=step>=7+3*i;
+        el.classList.toggle('base',!decoded);
+        el.textContent=decoded?text[i]:'ACGT'[(step*3+i+i*step)%4];
+      });
+      if(step>=21)title.textContent=text;
+    }
+    draw(ms/1000);
+    if(ms<2420)frame=requestAnimationFrame(advanceSignature);
+    else land(box,true);
+  }
+  // 先提交静止的第一帧，等驱动完成冷启动后，再按浏览器时间轴推进。
+  draw(0);
+  frame=requestAnimationFrame(()=>{if(root.open)frame=requestAnimationFrame(advanceSignature)});
+}
