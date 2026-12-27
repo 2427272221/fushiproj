@@ -61,12 +61,18 @@ let atlas, cells, graph, sequence=0;
 const initial = Promise.all([get('atlas.json'),get('cells.bin')]).then(([a,raw])=>{
   const n=a.n;
   if(raw.byteLength!==5*n) throw Error('细胞分片长度异常');
-  const x=new Uint16Array(raw,0,n),y=new Uint16Array(raw,2*n,n),flag=new Uint8Array(raw,4*n);
-  const cluster=flag.map(b=>b&31), origin=flag.map(b=>b>>5), type=cluster.map(c=>a.clusters[c].type<0?16:a.clusters[c].type);
+  const xy=new Uint16Array(raw,0,2*n),flag=new Uint8Array(raw,4*n);
+  const cluster=new Uint8Array(n),origin=new Uint8Array(n),type=new Uint8Array(n);
+  const x=new Float32Array(n),y=new Float32Array(n);
+  // 一次解码，坐标保留原来的归一化顺序与 Float32 精度。
+  for(let i=0;i<n;i++){
+    const c=flag[i]&31,t=a.clusters[c].type;
+    cluster[i]=c;origin[i]=flag[i]>>5;type[i]=t<0?16:t;
+    x[i]=xy[i]/65535;y[i]=1-xy[n+i]/65535;
+  }
   const aspect=a.span[0]/a.span[1];
   atlas=a;
-  cells={n,cluster,type,origin,aspect,
-    x:Float32Array.from(x,v=>v/65535),y:Float32Array.from(y,v=>1-v/65535)};
+  cells={n,cluster,type,origin,aspect,x,y};
 });
 function heading(title,source,items) {
   document.title=title+' · 肺腺癌图谱';
@@ -234,32 +240,29 @@ class Scatter {
     const {o,z,w,h}=this;
     const r=this.radius=Math.min(5,Math.max(.83,Math.min(w,h)/450)*Math.pow(z,.62));
     // 小点用缓存的圆形精灵，按原坐标顺序绘制。高亮和未命中层分开，避免稀有信号被遮挡。
-    const sprites=new Map(),ratio=this.ratio;
-    const point=(color,x,y,radius)=>{
-      const key=color+':'+radius;
-      let sprite=sprites.get(key);
-      if(!sprite){
-        sprite=document.createElement('canvas');
-        const size=Math.ceil(radius*2*ratio);
-        sprite.width=sprite.height=size;
-        const ctx=sprite.getContext('2d');
-        ctx.fillStyle=color;ctx.beginPath();ctx.arc(size/2,size/2,radius*ratio,0,Math.PI*2);ctx.fill();
-        sprites.set(key,sprite);
-      }
-      const u=sprite.width/2;
-      c.drawImage(sprite,Math.round(x*ratio-u),Math.round(y*ratio-u));
-    };
+    const ratio=this.ratio;
     c.save();c.resetTransform();
     const selected=o.focus, active=selected!=null || !!o.values;
     for(let pass=active?0:1;pass<=1;pass++){
       c.globalAlpha=pass?(active ? .92 : .78):.48;
       const radius=pass?(active?r*1.28:r):r*.76;
+      // 每层半径固定，直接用调色板下标复用圆点，避免对每个细胞拼接字符串。
+      const sprites=[],size=Math.ceil(radius*2*ratio),u=size/2;
       for(let i=0;i<d.n;i++){
         const x=l+sx*d.x[i],y=t+sy*d.y[i];
         if(x< -8||x>w+8||y< -8||y>h+8)continue;
         const g=o.groups[i];
         if(active && Boolean(pass)!==(o.values?g>0:g===selected))continue;
-        point(pass?o.palette[g]:'#c5d1d7',x,y,radius);
+        const key=pass?g:0;
+        let sprite=sprites[key];
+        if(!sprite){
+          sprite=sprites[key]=document.createElement('canvas');
+          sprite.width=sprite.height=size;
+          const ctx=sprite.getContext('2d');
+          ctx.fillStyle=pass?o.palette[g]:'#c5d1d7';
+          ctx.beginPath();ctx.arc(u,u,radius*ratio,0,Math.PI*2);ctx.fill();
+        }
+        c.drawImage(sprite,Math.round(x*ratio-u),Math.round(y*ratio-u));
       }
     }
     c.restore();
@@ -319,11 +322,14 @@ class Scatter {
 // 标签锚点取定版坐标的簇中位数，避免多簇大类的标签漂在空白区。
 function anchors(mode) {
   if(mode==='origin') return null;
-  const xs=atlas.clusters.map(()=>[]),ys=atlas.clusters.map(()=>[]);
+  // 原坐标已是 Float32。按簇预分配并用类型数组的数值排序，仍取原来的中间下标。
+  const xs=atlas.clusters.map(c=>new Float32Array(c.n)),ys=atlas.clusters.map(c=>new Float32Array(c.n));
+  const next=new Uint32Array(atlas.clusters.length);
   for(let i=0;i<cells.n;i++){
-    xs[cells.cluster[i]].push(cells.x[i]);ys[cells.cluster[i]].push(cells.y[i]);
+    const c=cells.cluster[i],j=next[c]++;
+    xs[c][j]=cells.x[i];ys[c][j]=cells.y[i];
   }
-  const med=a=>a.sort((a,b)=>a-b)[a.length>>1];
+  const med=a=>a.sort()[a.length>>1];
   const names=['CD4 T','CD8 T','巨噬细胞','NK / T','巨噬细胞','肿瘤上皮*','AT2','B 谱系','炎症单核','Treg','间质','肥大细胞','树突状细胞','增殖','内皮','B 谱系','巨噬细胞','气道上皮','AT1','间质','气道上皮','内皮','树突状细胞'];
   return atlas.clusters.flatMap(({type},i)=>{
     if(mode==='type'&&(i>=23||[16,19,20,21,22].includes(i)))return [];
@@ -485,14 +491,21 @@ async function geneView(name,seq) {
   const idx=upper.indexOf((name||'FOXP3').toUpperCase());
   const symbol=g.symbols[idx]??name,single=idx>=0&&idx<g.single;
   const search=searchBar(g,symbol);
-  heading('基因查询','GSE131907　/　Expression',[['可查询基因',fmt(g.symbols.length)],['逐细胞表达',fmt(g.single)],['细胞簇','26']]);
+  const showTitle=()=>heading('基因查询','GSE131907　/　Expression',[['可查询基因',fmt(g.symbols.length)],['逐细胞表达',fmt(g.single)],['细胞簇','26']]);
   if(idx<0){
-    scene.innerHTML=search+'<div class="card loading">未找到该基因。请检查基因符号或使用上方快捷查询。</div>';
-    setupSearch(g,upper);return;
+    return ()=>{
+      showTitle();
+      scene.innerHTML=search+'<div class="card loading">未找到该基因。请检查基因符号或使用上方快捷查询。</div>';
+      setupSearch(g,upper);
+    };
   }
   const [raw,buf]=await Promise.all([get('stats/'+Math.floor(idx/g.block)+'.bin'),
     single?get('expr/'+Math.floor(idx/100)+'/'+idx+'.bin'):null]);
   if(seq!==sequence)return;
+  return ()=>showGene({g,upper,idx,symbol,single,search,showTitle,raw,buf});
+}
+function showGene({g,upper,idx,symbol,single,search,showTitle,raw,buf}){
+  showTitle();
   const stats=geneStats(raw,idx,g),hits=stats.reduce((s,v)=>s+v.n,0);
   const sub=idx<g.hvg?'高变基因':single?'增补标记':'仅簇级统计';
   const title=`<div class="geneTitle"><h2>${safe(symbol)}</h2><span class="badge">${sub}</span></div>`;
@@ -534,6 +547,9 @@ function decodeSpots(raw) {
 async function spaceView(param,seq) {
   const raw=await get('spots.bin');
   if(seq!==sequence)return;
+  return ()=>showSpace(raw,param);
+}
+function showSpace(raw,param){
   const d=decodeSpots(raw);
   const current=/^\d+$/.test(param)&&+param<16?+param:4;
   const w=d.weights.subarray(current*d.n,(current+1)*d.n);
@@ -568,6 +584,9 @@ async function spaceView(param,seq) {
 async function compareView(param,seq) {
   const data=await get('effects.json');
   if(seq!==sequence)return;
+  return ()=>showCompare(data,param);
+}
+function showCompare(data,param){
   heading('配对组成变化','GSE131907　/　手术样本',[['配对患者','10 对'],['纳入细胞','77,858'],['稳健变化','7 / 16']]);
   const selected=Math.max(0,data.findIndex(d=>String(d.type)===param));
   const rows=data.map((d,i)=>{
@@ -617,8 +636,92 @@ async function compareView(param,seq) {
   </div></details>`;
   note.innerHTML=icon('info')+'<span>仅表示相对组成变化，不能推断绝对细胞数增减。q 值对应 16 类配对 CLR 检验。页面只展示汇总值，不提供个人轨迹。</span>';
 }
+// 20A · 仅桌面精细指针启用。换视图、离开窗口或更改系统偏好时立即撤掉临时状态。
+const motion=matchMedia('(min-width:801px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none)');
+let lit,magnet,pointerFrame=0,countFrame=0,transition;
+function clearPointer(){
+  cancelAnimationFrame(pointerFrame);pointerFrame=0;
+  lit?.classList.remove('lit');
+  magnet?.style.removeProperty('--pull-x');
+  magnet?.style.removeProperty('--pull-y');
+  lit=magnet=null;
+}
+function trackPointer(event){
+  if(event.pointerType==='touch'||event.buttons){clearPointer();return}
+  const card=event.target.closest('.card,.method,#metrics');
+  const button=event.target.closest('.repo,#query button');
+  if(lit!==card||magnet!==button)clearPointer();
+  if(!card&&!button)return;
+  lit=card;magnet=button;
+  cancelAnimationFrame(pointerFrame);
+  pointerFrame=requestAnimationFrame(()=>{
+    pointerFrame=0;
+    const el=card||button,box=el.getBoundingClientRect();
+    const x=event.clientX-box.left,y=event.clientY-box.top;
+    if(card){
+      if(Math.min(x,y,box.width-x,box.height-y)>175){card.classList.remove('lit');return}
+      card.style.setProperty('--lit-x',Math.round(x)+'px');
+      card.style.setProperty('--lit-y',Math.round(y)+'px');
+      card.classList.add('lit');
+    }else{
+      button.style.setProperty('--pull-x',((x/box.width-.5)*7).toFixed(1)+'px');
+      button.style.setProperty('--pull-y',((y/box.height-.5)*5).toFixed(1)+'px');
+    }
+  });
+}
+function endCount(){
+  cancelAnimationFrame(countFrame);countFrame=0;
+  $$('#metrics .rolling').forEach(el=>{el.classList.remove('rolling');$('span',el)?.remove()});
+}
+function countMetrics(){
+  // 仅标题栏内完整的整数允许滚动。q 值、比率、样本单位与图内标注均不参与。
+  const entries=[];
+  for(const el of $$('#metrics dd')){
+    const text=el.textContent;
+    if(!/^\d{1,3}(,\d{3})*$/.test(text))continue;
+    const layer=document.createElement('span');
+    layer.setAttribute('aria-hidden','true');
+    el.classList.add('rolling');el.append(layer);
+    entries.push([layer,Number(text.replaceAll(',',''))]);
+  }
+  const start=performance.now();
+  function tick(now){
+    const progress=Math.min(1,Math.max(0,(now-start)/620));
+    if(progress===1){endCount();return}
+    for(const [layer,n] of entries)layer.dataset.value=fmt(Math.floor(n*(1-(1-progress)**3)));
+    countFrame=requestAnimationFrame(tick);
+  }
+  tick(start);
+}
+function stopEffects(){
+  clearPointer();endCount();
+  transition?.skipTransition();transition=null;
+  $('.pulse',scene)?.classList.remove('pulse');
+}
+function syncMotion(){
+  stopEffects();
+  if(motion.matches)document.addEventListener('pointermove',trackPointer,{passive:true});
+  else document.removeEventListener('pointermove',trackPointer);
+}
+motion.addEventListener?.('change',syncMotion);
+document.documentElement.addEventListener('pointerleave',clearPointer);
+window.addEventListener('blur',clearPointer);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopEffects()});
+syncMotion();
+
+// 数据仍按原路径懒加载。仅在目标就绪后捕获两帧，避免等待网络期间冻结旧画面。
+async function present(paint,animate){
+  if(!animate||!motion.matches||document.hidden||!document.startViewTransition)return paint();
+  let change;
+  try{change=document.startViewTransition(paint)}catch{return paint()}
+  transition=change;
+  change.ready.catch(()=>{}); // 快速连点、切到后台等情况允许浏览器跳过动画。
+  change.finished.then(()=>{if(transition===change)transition=null},()=>{});
+  await change.updateCallbackDone;
+}
 async function route(){
   const seq=++sequence;
+  stopEffects();
   graph?.destroy();graph=null;
   const [key,raw='']=location.hash.slice(1).split('/');
   const page=['atlas','gene','compare','space'].includes(key)?key:'atlas';
@@ -627,12 +730,32 @@ async function route(){
   $('nav [data-page="'+page+'"]').setAttribute('aria-current','page');
   note.textContent='';
   if(newPage) window.scrollTo(0,0);
-  const timer=setTimeout(()=>{if(seq===sequence)scene.innerHTML='<div role="status" class="loading">正在载入图谱数据…</div>'},180);
+  const morph=Boolean(nav&&newPage&&motion.matches&&document.startViewTransition&&$('.layout',scene));
+  const timer=setTimeout(()=>{
+    if(seq!==sequence)return;
+    const status='<div role="status" class="loading">正在载入图谱数据…</div>';
+    if(morph)scene.insertAdjacentHTML('beforeend',status);
+    else scene.innerHTML=status;
+  },180);
   try {
     await initial;
     if(seq!==sequence)return;
     const param=decodeURIComponent(raw);
-    await ({atlas:atlasView,gene:geneView,space:spaceView,compare:compareView})[page](param,seq);
+    const paint=page==='atlas'?()=>atlasView(param):await ({gene:geneView,space:spaceView,compare:compareView})[page](param,seq);
+    if(seq!==sequence)return;
+    clearTimeout(timer);
+    $('.loading',scene)?.remove();
+    await present(()=>{if(seq===sequence)paint()},morph);
+    if(seq!==sequence)return;
+    // 只在新的一级视图启动，首屏先交给画布绘制，选簇和换基因不会反复滚数。
+    if(newPage&&motion.matches)requestAnimationFrame(()=>{
+      if(seq!==sequence||!motion.matches||document.hidden)return;
+      document.body.classList.add('textured');
+      const layout=$('.layout',scene);
+      layout?.classList.add('pulse');
+      layout?.addEventListener('animationend',()=>layout.classList.remove('pulse'),{once:true});
+      countMetrics();
+    });
     if(seq===sequence && !newPage && page==='compare' && innerWidth<=800) $('.comparison aside').scrollIntoView({block:'nearest'});
   }catch(e){
     if(seq!==sequence)return;
