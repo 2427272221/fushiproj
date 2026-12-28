@@ -36,7 +36,7 @@ const scene = $('#scene'), note = $('#note');
 $('.skip').onclick=e=>{e.preventDefault();$('#content').focus()};
 // 20D 统一用 query 表达可分享状态，同时继续解析 20B 的 hash 链接。
 const mobile=()=>matchMedia('(max-width: 800px)').matches;
-const pages=['atlas','gene','compare','space','chord'];
+const pages=$$('nav [data-page]').map(a=>a.dataset.page);
 const presentMode=()=>new URLSearchParams(location.search).get('present')==='1';
 const indexIn=(s,n)=>/^\d+$/.test(s)&&+s<n?+s:null;
 function readRouteState(url=location){
@@ -92,146 +92,46 @@ function installRouteLinks(){
   });
 }
 const narrativeRoot=$('#narrative'),narrativeCanvas=$('#narrative-canvas');
-const narrativeKey='fushiproj.narrative.21b';
 const narrativeReduced=matchMedia('(prefers-reduced-motion: reduce)');
-let narrativeIndex=0,narrativeObserver,narrativeResize,narrativeAnimation=0,narrativeCenters,narrativeScrollLock=false,narrativeScrollUnlock=0;
+let narrativeController,narrativeModulePromise,narrativeStylePromise;
 const isDirectEntry=()=>Boolean((location.search||location.hash)&&!presentMode());
-function narrativeWasSeen(){try{return localStorage.getItem(narrativeKey)==='1'}catch{return false}}
-function rememberNarrative(){try{localStorage.setItem(narrativeKey,'1')}catch{/* 无持久存储时仍允许本次浏览继续。 */}}
-function narrativeLabels(index){
-  return [
-    [['全图参照',50,47]],
-    [['Treg ↑',54,40],['B 谱系 ↑',44,58]],
-    [['NK / 细胞毒 T ↓',47,57]],
-    [['B 谱系 → TLS 候选',54,45]],
-    [['GSE131907',18,86],['GSE154826',50,86],['TCGA-LUAD',82,86]]
-  ][index]||[];
-}
-function narrativeCentroids(){
-  if(narrativeCenters||!cells)return narrativeCenters||{b:{x:.5,y:.5}};
-  let bX=0,bY=0,bN=0;
-  for(let i=0;i<cells.n;i++)if(cells.type[i]===4){bX+=cells.x[i];bY+=cells.y[i];bN++}
-  narrativeCenters={b:{x:bN?bX/bN:.5,y:bN?bY/bN:.5}};
-  return narrativeCenters;
-}
-function narrativePoint(index,i){
-  const type=cells.type[i],cluster=cells.cluster[i];
-  let x=cells.x[i],y=cells.y[i],alpha=.31;
-  if(index===1)alpha=type===3?.94:.045;
-  else if(index===2)alpha=cluster===3?.035:.3;
-  else if(index===3){
-    alpha=type===4?.94:.045;
-    if(type===4){
-      const b=narrativeCentroids().b;x=x*.56+b.x*.44;y=y*.56+b.y*.44;
-    }
-  }else if(index===4){
-    const panel=i%3;x=.08+panel*.32+cells.x[i]*.24;y=.18+cells.y[i]*.62;alpha=.58;
-  }
-  return {x,y,alpha};
-}
-function narrativeRender(index=narrativeIndex,mix=1,from=index){
-  if(!narrativeCanvas||!cells)return;
-  const box=narrativeCanvas.getBoundingClientRect(),ratio=Math.min(devicePixelRatio||1,2);
-  if(!box.width||!box.height)return;
-  const w=Math.round(box.width*ratio),h=Math.round(box.height*ratio);
-  if(narrativeCanvas.width!==w||narrativeCanvas.height!==h){narrativeCanvas.width=w;narrativeCanvas.height=h}
-  const c=narrativeCanvas.getContext('2d'); if(!c)return;
-  c.setTransform(ratio,0,0,ratio,0,0);c.clearRect(0,0,box.width,box.height);
-  c.fillStyle='#f9fdfc';c.fillRect(0,0,box.width,box.height);
-  const pad=Math.min(box.width,box.height)*.08;
-  const sy=Math.min((box.width-2*pad)/cells.aspect,box.height-2*pad),sx=sy*cells.aspect;
-  const px=i=>box.width/2+(cells.x[i]-.5)*sx;
-  const py=i=>box.height/2+(cells.y[i]-.5)*sy;
-  const radius=Math.max(.7,Math.min(2.1,box.width/520));
-  const t=Math.max(0,Math.min(1,mix));
-  for(let i=0;i<cells.n;i++){
-    const type=cells.type[i],a=narrativePoint(from,i),b=narrativePoint(index,i);
-    const x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,alpha=a.alpha+(b.alpha-a.alpha)*t;
-    c.globalAlpha=alpha;c.fillStyle=colors[type];c.beginPath();c.arc(box.width/2+(x-.5)*sx,box.height/2+(y-.5)*sy,radius,0,Math.PI*2);c.fill();
-  }
-  if(index===3&&t>.55){
-    const b=narrativeCentroids().b,bx=box.width/2+(b.x-.5)*sx,by=box.height/2+(b.y-.5)*sy;
-    c.globalAlpha=.28;c.strokeStyle='#008e86';c.lineWidth=2;c.setLineDash([5,5]);c.beginPath();c.ellipse(bx,by,Math.max(22,sx*.12),Math.max(18,sy*.1),-.2,0,Math.PI*2);c.stroke();c.setLineDash([]);
-  }else if(index===4&&t>.55){
-    c.globalAlpha=.55;c.strokeStyle='#8bbab355';c.lineWidth=1;
-    for(const x of [.333,.666]){c.beginPath();c.moveTo(box.width*x,pad);c.lineTo(box.width*x,box.height-pad);c.stroke()}
-  }
-  c.globalAlpha=1;c.strokeStyle='#8bbab355';c.lineWidth=1;c.strokeRect(pad,pad,box.width-2*pad,box.height-2*pad);
-  const ann=$('#narrative-annotation');ann.replaceChildren();
-  for(const [text,left,top] of narrativeLabels(index)){const tag=document.createElement('span');tag.textContent=text;tag.style.left=left+'%';tag.style.top=top+'%';ann.append(tag)}
-}
-function updateNarrative(index){
-  const previous=narrativeIndex;
-  narrativeIndex=Math.max(0,Math.min(4,index));
-  $$('#narrative [data-narrative-step]').forEach((b,i)=>{
-    if(i===narrativeIndex)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
-  });
-  $('#narrative-count').textContent=String(narrativeIndex+1);
-  $$('.narrative-step',narrativeRoot).forEach((s,i)=>s.classList.toggle('is-active',i===narrativeIndex));
-  cancelAnimationFrame(narrativeAnimation);narrativeAnimation=0;
-  if(previous===narrativeIndex||narrativeReduced.matches){narrativeRender(narrativeIndex,1,previous);return}
-  const started=performance.now(),duration=620;
-  const frame=now=>{
-    const p=Math.min(1,(now-started)/duration),e=p<.5?2*p*p:1-((-2*p+2)**2)/2;
-    narrativeRender(narrativeIndex,e,previous);
-    if(p<1)narrativeAnimation=requestAnimationFrame(frame);else narrativeAnimation=0;
-  };
-  narrativeAnimation=requestAnimationFrame(frame);
-}
 function applyPresentation(){
   document.body.classList.toggle('present',presentMode());
-  if(narrativeRoot) narrativeRoot.dataset.present=presentMode()?'1':'0';
+  if(narrativeRoot)narrativeRoot.dataset.present=presentMode()?'1':'0';
+  narrativeController?.applyPresentation();
 }
-function narrativeJump(index){
-  updateNarrative(index);
-  const target=$$('.narrative-step',narrativeRoot)[narrativeIndex];
-  if(!target)return;
-  narrativeScrollLock=true;clearTimeout(narrativeScrollUnlock);
-  const distance=Math.abs(target.getBoundingClientRect().top);
-  target.scrollIntoView({behavior:narrativeReduced.matches?'auto':'smooth',block:'start'});
-  narrativeScrollUnlock=setTimeout(()=>{narrativeScrollLock=false},narrativeReduced.matches?40:Math.min(2400,Math.max(760,Math.round(distance*.85)+700)));
-}
-function presentationKeydown(e){
-  if(!presentMode()||!narrativeRoot||narrativeRoot.hidden)return;
-  if(e.target.closest('input,textarea,select')||e.altKey||e.ctrlKey||e.metaKey)return;
-  if(e.key==='ArrowRight'||e.key==='ArrowDown'){
-    e.preventDefault();narrativeJump(Math.min(4,narrativeIndex+1));
-  }else if(e.key==='ArrowLeft'||e.key==='ArrowUp'){
-    e.preventDefault();narrativeJump(Math.max(0,narrativeIndex-1));
-  }
-}
-applyPresentation();
-window.addEventListener('keydown',presentationKeydown);
-function openNarrative(requested=false){
-  if(!narrativeRoot||!narrativeRoot.hidden||isDirectEntry()||(!requested&&!presentMode()&&narrativeWasSeen()))return;
-  narrativeRoot.removeAttribute('hidden');narrativeRoot.setAttribute('aria-hidden','false');
-  document.body.classList.add('narrative-open');
-  updateNarrative(0);
-  const steps=$$('.narrative-step',narrativeRoot);
-  if('IntersectionObserver' in window){
-    narrativeObserver?.disconnect();
-    narrativeObserver=new IntersectionObserver(entries=>{
-      const visible=entries.filter(e=>e.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
-      if(!narrativeScrollLock&&visible&&visible.intersectionRatio>=.5&&+visible.target.dataset.narrativeIndex!==narrativeIndex)updateNarrative(+visible.target.dataset.narrativeIndex);
-    },{root:null,rootMargin:'0px',threshold:[.5,.7]});
-    steps.forEach(s=>narrativeObserver.observe(s));
-  }else steps.forEach((s,i)=>s.addEventListener('focus',()=>updateNarrative(i)));
-  $$('#narrative [data-narrative-step]').forEach(button=>button.onclick=()=>{
-    narrativeJump(+button.dataset.narrativeStep);
+function loadNarrativeStyles(){
+  if(narrativeStylePromise)return narrativeStylePromise;
+  narrativeStylePromise=new Promise(resolve=>{
+    const link=document.createElement('link');
+    link.rel='stylesheet';link.href='narrative.css?v=21c';link.dataset.narrativeStyle='1';
+    link.onload=link.onerror=resolve;
+    document.head.append(link);
   });
-  narrativeResize=()=>narrativeRender(narrativeIndex,1,narrativeIndex);window.addEventListener('resize',narrativeResize,{passive:true});
+  return narrativeStylePromise;
+}
+async function getNarrativeController(){
+  narrativeModulePromise??=import('./narrative.js?v=21c');
+  const [{createNarrativeController}]=await Promise.all([narrativeModulePromise,loadNarrativeStyles()]);
+  narrativeController??=createNarrativeController({root:narrativeRoot,canvas:narrativeCanvas,cells,colors,reduced:narrativeReduced,presentMode,isDirectEntry});
+  return narrativeController;
+}
+async function openNarrative(requested=false){
+  if(!narrativeRoot||!narrativeRoot.hidden||isDirectEntry()||(!requested&&!presentMode()))return false;
+  const controller=await getNarrativeController();
+  if(!narrativeRoot.hidden||isDirectEntry())return false;
+  controller.open(requested);
+  return controller.isOpen();
 }
 $('#story').onclick=()=>{
-  openNarrative(true);
-  narrativeRoot.scrollIntoView({block:'start'});
-  $('[data-narrative-step]',narrativeRoot).focus({preventScroll:true});
+  openNarrative(true).then(open=>{
+    if(!open)return;
+    narrativeRoot.scrollIntoView({block:'start'});
+    $('[data-narrative-step]',narrativeRoot)?.focus({preventScroll:true});
+  }).catch(e=>console.error('叙事模块加载失败',e));
 };
-function closeNarrative(){
-  if(!narrativeRoot)return;
-  rememberNarrative();cancelAnimationFrame(narrativeAnimation);narrativeAnimation=0;clearTimeout(narrativeScrollUnlock);narrativeScrollLock=false;narrativeObserver?.disconnect();narrativeObserver=null;
-  if(narrativeResize){window.removeEventListener('resize',narrativeResize);narrativeResize=null}
-  narrativeRoot.setAttribute('hidden','');narrativeRoot.setAttribute('aria-hidden','true');document.body.classList.remove('narrative-open');
-}
+function closeNarrative(){narrativeController?.close()}
+applyPresentation();
 // 叙事结束时由路由统一关闭舞台，退出答辩模式后恢复探索器导航。
 const cache = new Map();
 async function get(file) {
@@ -255,10 +155,14 @@ const shortTypes = ['CD4 T','CD8 细胞毒 T','NK / 细胞毒 T 混合簇','Treg
 const origins = ['正常','肿瘤'];
 // 与图注色标共用五个色标点，透镜和原图仍按相同下标取色。
 const stops = [[54,78,112],[64,138,166],[72,188,178],[154,220,188],[255,226,156]];
-const ramp = Array.from({length:256},(_,i)=>{
-  const t=i/255*4,k=Math.min(3,Math.floor(t));
-  return 'rgb('+stops[k].map((n,j)=>Math.round(n+(stops[k+1][j]-n)*(t-k))).join(',')+')';
-});
+// 连续色阶只供基因和空间投影使用。
+let ramp;
+function getRamp(){
+  return ramp??=Array.from({length:256},(_,i)=>{
+    const t=i/255*4,k=Math.min(3,Math.floor(t));
+    return 'rgb('+stops[k].map((n,j)=>Math.round(n+(stops[k+1][j]-n)*(t-k))).join(',')+')';
+  });
+}
 const scaleKey = (title,max,low='0')=>`<div class="scale"><span>${title}</span><div><small>${low}</small><em></em><small>${max}</small></div></div>`;
 let atlas, cells, graph, sequence=0;
 const initial = atlasStart.then(([a,raw])=>{
@@ -267,18 +171,23 @@ const initial = atlasStart.then(([a,raw])=>{
   const xy=new Uint16Array(raw,0,2*n),flag=new Uint8Array(raw,4*n);
   const cluster=new Uint8Array(n),origin=new Uint8Array(n),type=new Uint8Array(n);
   const x=new Float32Array(n),y=new Float32Array(n);
+  // 解码时顺手统计坐标高字节，封面和探索器共用。无需再遍历一次全图。
+  const bins=new Uint32Array(a.clusters.length*512);
+  const types=Uint8Array.from(a.clusters,d=>d.type<0?16:d.type);
   // 一次解码，坐标保留原来的归一化顺序与 Float32 精度。
   for(let i=0;i<n;i++){
-    const c=flag[i]&31,t=a.clusters[c].type;
-    cluster[i]=c;origin[i]=flag[i]>>5;type[i]=t<0?16:t;
-    x[i]=xy[i]/65535;y[i]=1-xy[n+i]/65535;
+    const c=flag[i]&31,u=xy[i],v=xy[n+i],offset=c<<9;
+    cluster[i]=c;origin[i]=flag[i]>>5;type[i]=types[c];
+    x[i]=u/65535;y[i]=1-v/65535;
+    bins[offset+(u>>8)]++;
+    bins[offset+256+(255-(v>>8))]++;
   }
   const aspect=a.span[0]/a.span[1];
   // 图例只需 26 个簇的已知总数，切换时不再扫描全体细胞。
   const counts={cluster:a.clusters.map(c=>c.n),type:shortTypes.map(()=>0),origin:[n-a.tumor,a.tumor]};
   for(const {type:t,n:size} of a.clusters)counts.type[t<0?16:t]+=size;
   atlas=a;
-  cells={n,cluster,type,origin,aspect,x,y,counts,xy};
+  cells={n,cluster,type,origin,aspect,x,y,counts,xy,bins};
 });
 function heading(title,source,items) {
   document.title=title+' · 肺腺癌图谱';
@@ -321,17 +230,16 @@ function drawStars(ctx,d,groups,palette,ratio,l,t,sx,sy,focus,overlay=false){
   const bright=focus!=null;
   const weight=Math.min(1.85,Math.max(.88,sy*ratio/550))*(bright?1.55:1);
   // 同一细胞的中心落在相邻像素之间时，避免取整造成的跳跃。
-  function put(p,a,r,g,b){
+  // 先选混色方式，避免对每个细胞的四个采样像素重复判断图层。
+  const put=overlay?(p,a,r,g,b)=>{
+    pixels[p]=r;pixels[p+1]=g;pixels[p+2]=b;
+    pixels[p+3]+=(255-pixels[p+3])*Math.min(1,a);
+  }:(p,a,r,g,b)=>{
     a=Math.min(1,a);
-    if(overlay){
-      pixels[p]=r;pixels[p+1]=g;pixels[p+2]=b;
-      pixels[p+3]+=(255-pixels[p+3])*a;
-    }else{
-      pixels[p]+=(r-pixels[p])*a;
-      pixels[p+1]+=(g-pixels[p+1])*a;
-      pixels[p+2]+=(b-pixels[p+2])*a;
-    }
-  }
+    pixels[p]+=(r-pixels[p])*a;
+    pixels[p+1]+=(g-pixels[p+1])*a;
+    pixels[p+2]+=(b-pixels[p+2])*a;
+  };
   for(let i=0;i<d.n;i++){
     const group=groups[i],dim=bright&&group!==focus;
     if(dim&&overlay)continue;
@@ -381,7 +289,7 @@ function coverLabels(c,labels,w,h,left,top,sx,sy){
     ['巨噬细胞',-.03,-.14],['Treg',.12,-.1],['AT2',-.06,.09]
   ]:[
     ['巨噬细胞',-.04,-.13],['B 谱系',.105,.01],['Treg',.10,-.1],
-    ['NK / T',-.01,.14],['AT2',-.075,.08]
+    ['NK / T',-.01,.14],['AT2',-.105,.08]
   ];
   c.save();
   c.font=(small?'11':'13')+'px "Microsoft YaHei",sans-serif';
@@ -396,7 +304,7 @@ function coverLabels(c,labels,w,h,left,top,sx,sy){
     const tx=end-sign*leader;
     c.beginPath();c.moveTo(x,y);c.lineTo(tx,ty);c.lineTo(end,ty);
     c.strokeStyle='#0a0e1abb';c.lineWidth=3;c.stroke();
-    c.strokeStyle=starTypes[key];c.lineWidth=small?1.1:1.35;c.stroke();
+    c.strokeStyle=starTypes[key];c.lineWidth=small?1.25:1.5;c.stroke();
     c.beginPath();c.arc(x,y,small?2.4:3.2,0,2*Math.PI);
     c.fillStyle=starTypes[key];c.fill();
     c.strokeStyle='#0a0e1a';c.lineWidth=1.5;c.stroke();
@@ -679,7 +587,8 @@ class Scatter {
       for(const i of d.region)circle(i,r*1.65+2.4,'#cf6415');
       for(const i of d.region)circle(i,r*1.65,'#261f21');
     }
-    for(let i=0;i<d.n;i++)circle(i,r,ramp[this.o.groups[i]]);
+    const palette=getRamp();
+    for(let i=0;i<d.n;i++)circle(i,r,palette[this.o.groups[i]]);
   }
   labels(c,labels,l,t,sx,sy){
     const small=this.w<550, used=[];
@@ -736,14 +645,9 @@ function anchors(mode) {
   // 两次顺序读取得到全部簇的精确中位点，偶数个点仍取靠右下标。
   const {cluster,xy,n}=cells;
   const count=atlas.clusters.length*2;
-  const bins=new Uint32Array(count*256),mid=new Uint32Array(count);
+  const bins=cells.bins.slice(),mid=new Uint32Array(count);
   const high=new Uint32Array(count);
   for(let i=0;i<count;i++)mid[i]=atlas.clusters[i>>1].n>>1;
-  for(let i=0;i<cluster.length;i++){
-    const offset=cluster[i]<<9;
-    bins[offset+(xy[i]>>8)]++;
-    bins[offset+256+((65535-xy[n+i])>>8)]++;
-  }
   function bucket(i){
     let k=0;
     while(k<255&&mid[i]>=bins[256*i+k])mid[i]-=bins[256*i+k++];
@@ -792,7 +696,7 @@ function showAtlas(state,geneProjection) {
     const {symbol,single,expr,stats,values}=geneProjection;
     const means=Array(atlas.clusters.length);
     stats.forEach(r=>means[r.i]=r.mean);
-    opts.values=values;opts.groups=values;opts.palette=ramp;
+    opts.values=values;opts.groups=values;opts.palette=getRamp();
     opts.tip=i=>tipCell(i,'<br>'+safe(symbol)+(single?' · 表达量 ':' · 簇均值 ')+(single?expr[i]/4096:means[cells.cluster[i]]).toFixed(3));
     note.innerHTML=icon('info')+'<span>'+safe(symbol)+(single?' · 逐细胞表达，色阶上限为阳性细胞 P99。':' · 按簇均值着色，同簇各点共享一个均值，无法区分单个细胞的表达。')+'灰色表示未检出或未选中。单位为 log1p（每万 UMI）。</span>';
   }else if(geneProjection){
@@ -1033,7 +937,7 @@ function showGene({projection,g,upper,idx,symbol,search,showTitle}){
       '<div class="sideTitle"><h2>各簇表达</h2><span>按检出率排序</span></div>'+bars(stats,false,selectedCluster),'genes');
     $('.caption').innerHTML=scaleKey('表达量 · log1p','≥ '+high)+'<span>色阶上限为阳性细胞 P99</span>';
     graph=new Scatter(cells,{kind:'gene',desc:symbol+' · 逐细胞表达',foot:'GSE131907 · log1p · P99 = '+high,
-      values:expr,groups:values,palette:ramp,focus:selectedCluster==null?null:+selectedCluster,focusGroups:cells.cluster,
+      values:expr,groups:values,palette:getRamp(),focus:selectedCluster==null?null:+selectedCluster,focusGroups:cells.cluster,
       tip:i=>tipCell(i,'<br>'+safe(symbol)+' · '+(expr[i]/4096).toFixed(3)),
       click:i=>commitRoute({view:'atlas',cluster:cells.cluster[i],gene:symbol})});
   }else{
@@ -1068,7 +972,7 @@ function decodeSpots(raw) {
 }
 // 弦图只在首次进入时下载，首页不加载通路数据和绘图逻辑。
 async function chordView(state){
-  const {showChord}=await import('./chord.js?v=21b');
+  const {showChord}=await import('./chord.js?v=21c');
   return ()=>showChord(state);
 }
 async function spaceView(state,seq) {
@@ -1165,7 +1069,7 @@ function showCompare(data,state){
   const rows=data.map((d,i)=>{
     const a=d.normal[1],b=d.tumor[1],v=d.clr;
     const y0=46-a*1.38,y1=46-b*1.38;
-    return `<a class="effectRow ${i===selected?'chosen':''}" href="${routeHref({view:'compare',type:d.type,cluster:d.type===state.type?state.cluster:null,mode:'type',origin:null})}" ${i===selected?'aria-current="true"':''}>
+    return `<a class="effectRow ${i===selected?'chosen':''}" style="--row-index:${i}" href="${routeHref({view:'compare',type:d.type,cluster:d.type===state.type?state.cluster:null,mode:'type',origin:null})}" ${i===selected?'aria-current="true"':''}>
       <strong><i aria-hidden="true">0${i+1}</i>${shortTypes[d.type]}</strong>
       <span class="slope"><span>${a.toFixed(2)}</span>
         <svg viewBox="0 0 78 52" aria-hidden="true">
@@ -1214,6 +1118,14 @@ function showCompare(data,state){
 }
 // 20A · 仅桌面精细指针启用。换视图、离开窗口或更改系统偏好时立即撤掉临时状态。
 const motion=matchMedia('(min-width:801px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none)');
+// 章节过渡也适用于触屏。磁吸、滚数、解码和签名幕仍按设备能力单独判断。
+const chapterMotion=matchMedia('(prefers-reduced-motion:no-preference) and (forced-colors:none)');
+chapterMotion.addEventListener?.('change',()=>{
+  if(!chapterMotion.matches){
+    document.body.classList.remove('route-enter');
+    stopEffects();
+  }
+});
 let magnet,pointerFrame=0,countFrame=0,transition;
 function clearPointer(){
   cancelAnimationFrame(pointerFrame);pointerFrame=0;
@@ -1279,7 +1191,7 @@ syncMotion();
 
 // 数据仍按原路径懒加载。仅在目标就绪后捕获两帧，避免等待网络期间冻结旧画面。
 async function present(paint,animate){
-  if(!animate||!motion.matches||document.hidden||!document.startViewTransition)return paint();
+  if(!animate||!chapterMotion.matches||document.hidden||!document.startViewTransition)return paint();
   let change;
   try{change=document.startViewTransition(paint)}catch{return paint()}
   transition=change;
@@ -1300,14 +1212,17 @@ async function route(){
   document.body.classList.toggle('cover',cover);
   document.body.dataset.view=page;
   $('#story').hidden=!cover;
-  const nav=$('nav [aria-current]'),newPage=nav?.dataset.page!==page;
+  const nav=$('nav [aria-current]'),previousPage=nav?.dataset.page||'atlas',newPage=previousPage!==page;
+  const routeEnter=seq>1&&(newPage||cover!==wasCover);
+  document.body.classList.remove('route-enter');
+  if(routeEnter)document.documentElement.dataset.transitionDirection=pages.indexOf(page)<pages.indexOf(previousPage)?'prev':'next';
   $$('nav a').forEach(a=>a.removeAttribute('aria-current'));
   const chapter=$('nav [data-page="'+page+'"]');
   if(!cover)chapter.setAttribute('aria-current','page');
   if(!cover&&mobile())chapter.scrollIntoView({block:'nearest',inline:'nearest'});
   note.textContent='';
   if(seq>1&&(newPage||presentMode()||cover!==wasCover))window.scrollTo(0,0);
-  const morph=Boolean(nav&&newPage&&motion.matches&&document.startViewTransition&&$('.layout',scene));
+  const morph=Boolean(nav&&newPage&&chapterMotion.matches&&document.startViewTransition&&$('.layout',scene));
   const timer=setTimeout(()=>{
     if(seq!==sequence)return;
     const status='<div role="status" class="loading">正在载入图谱数据…</div>';
@@ -1323,7 +1238,20 @@ async function route(){
     clearTimeout(timer);
     $('.loading',scene)?.remove();
     syncNav();
-    await present(()=>{if(seq===sequence)paint()},morph);
+    await present(()=>{
+      if(seq!==sequence)return;
+      paint();
+      // 等新视图落入文档再开启动画，慢网络下旧图不会重新入场。
+      if(routeEnter&&chapterMotion.matches){
+        document.body.classList.add('route-enter');
+        // 等到最后一行或圆弧真正播放完。慢帧也保留各行的延迟，不等待循环辉光。
+        const entering=(scene.getAnimations?.({subtree:true})||[]).filter(a=>
+          ['route-slide-next','route-slide-prev','composition-row-rise','chord-arc-grow'].includes(a.animationName));
+        Promise.allSettled(entering.map(a=>a.finished)).then(()=>{
+          if(seq===sequence)document.body.classList.remove('route-enter');
+        });
+      }
+    },morph);
     if(seq!==sequence)return;
     // 只在新的一级视图启动，首屏先交给画布绘制，选簇和换基因不会反复滚数。
     if(newPage&&page!=='atlas'&&motion.matches)requestAnimationFrame(()=>{

@@ -190,15 +190,14 @@ body.present header,body.present footer,body.present .skip,body.present #note,
 body.present .external,body.present .zoom,body.present .hint,body.present .tag,
 body.present .narrative-direct,body.present .narrative-boundary{display:none!important}
 body.present.narrative-open main{display:none}
-body.present .narrative-stage{height:100svh;min-height:600px;padding:clamp(28px,5vw,72px) 5% 34px}
-body.present .narrative-head{left:5%;right:5%;top:clamp(28px,5vw,72px)}
-body.present .narrative-head h1{font-size:clamp(34px,4.4vw,64px)}
-body.present .narrative-canvas-wrap{left:5%;width:46%;top:21%}
-body.present .narrative-step{width:min(41%,680px);margin-right:5%;padding-top:18svh;padding-bottom:12svh}
-body.present .narrative-step h2{font-size:clamp(30px,3.1vw,48px)}
-body.present .narrative-step>p:not(.narrative-overline):not(.narrative-source){font-size:clamp(17px,1.55vw,22px)}
-.present-hint{display:none;color:var(--muted);font-size:13px;letter-spacing:.04em;white-space:nowrap}
-body.present .present-hint{display:block}
+/* 联动信息与原图同时可见。选中行和颜色之外还使用 aria-current 标记。 */
+.linked-rate{margin-top:14px;padding:10px 12px;background:var(--pale);border-radius:9px;overflow-wrap:anywhere}
+.linked-rate .link{margin:0 0 4px;white-space:normal}
+.linked-rate .quiet{margin:0}
+.linked-rate,.sync-link,.reset-gene{font-size:13px}
+.sync-link,.clear{flex:none;white-space:nowrap}
+.reset-gene{max-width:100%;overflow-wrap:anywhere}
+.geneTitle h2{overflow-wrap:anywhere}
 #metrics dd{font-variant-numeric:tabular-nums}
 #metrics{position:relative}
 #scene{position:relative}
@@ -218,6 +217,8 @@ body.present .present-hint{display:block}
 @media(min-width:801px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none){
   form button{transition:translate .18s cubic-bezier(.2,.84,.32,1),box-shadow .2s}
   form button:hover:not(:focus-visible){translate:var(--pull-x,0px) var(--pull-y,0px)}
+}
+@media(prefers-reduced-motion:no-preference) and (forced-colors:none){
   /* 浏览器按两帧的实际边界插值。表格、图例和画布单独配对，避免将点云变形成另一种统计图。 */
   #title{view-transition-name:atlas-title}
   #metrics{view-transition-name:atlas-metrics}
@@ -233,92 +234,18 @@ body.present .present-hint{display:block}
 @media(prefers-reduced-motion:reduce),(max-width:800px),(hover:none),(pointer:coarse),(forced-colors:active){
   #metrics dd.rolling{color:var(--ink)}
   .rolling span{display:none}
+}
+@media(prefers-reduced-motion:reduce),(forced-colors:active){
   ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
 }
 
-/* 20B · 五幕滚动叙事。舞台固定在视口，分幕卡片由 IntersectionObserver 推进。 */
-#narrative{
-  position:relative;z-index:30;min-height:500svh;background:
-    radial-gradient(ellipse 55% 70% at 8% 10%,#d9f1ec 0,transparent 68%),
-    radial-gradient(ellipse 45% 65% at 92% 92%,#f7dfc9 0,transparent 72%),#f5faf9;
-  color:var(--ink);overflow:clip
-}
-#narrative[hidden]{display:none!important}
-.narrative-stage{position:sticky;top:0;height:100svh;min-height:520px;overflow:hidden;padding:clamp(18px,4vw,56px) 4% 24px}
-.narrative-head{position:absolute;left:4%;right:4%;top:clamp(18px,4vw,56px);z-index:3;display:flex;align-items:flex-start;justify-content:space-between;gap:20px;pointer-events:none}
-.narrative-head h1{font:400 clamp(26px,3.1vw,48px)/1.2 var(--serif);letter-spacing:.02em}.narrative-kicker,.narrative-overline{color:var(--teal);font:650 11px/1.4 "Segoe UI",sans-serif;letter-spacing:.16em}
-.narrative-kicker{margin-bottom:8px}.narrative-progress{display:flex;align-items:center;gap:9px;pointer-events:auto;padding-top:4px;color:var(--muted);font-size:12px;white-space:nowrap}.narrative-progress button{width:24px;height:24px;border:1px solid #8bbab3;border-radius:50%;position:relative}.narrative-progress button:after{content:"";position:absolute;inset:6px;border-radius:50%;background:#a5c9c2;transition:transform .2s,background .2s}.narrative-progress button[aria-current=step]:after{background:var(--teal);transform:scale(1.4)}
-.narrative-canvas-wrap{position:absolute;left:4%;top:19%;width:58%;height:64%;min-height:260px;border-radius:24px;background:#ffffffa8;border:1px solid #cce1df;box-shadow:0 16px 45px #11414912;overflow:hidden}.narrative-canvas-wrap:after{content:"UMAP 舞台 · 归一化坐标";position:absolute;left:18px;bottom:14px;color:#68818b;font:600 11px/1.4 Consolas,monospace;letter-spacing:.08em;pointer-events:none}.narrative-canvas-wrap canvas{position:absolute;inset:0;width:100%;height:100%;cursor:default}.narrative-annotation{position:absolute;inset:0;pointer-events:none}.narrative-annotation span{position:absolute;translate:-50% -50%;padding:5px 9px;border-radius:999px;background:#ffffffdd;border:1px solid #c8dddd;color:var(--teal);font-size:12px;font-weight:650;box-shadow:0 2px 7px #123c4514;white-space:nowrap}.narrative-boundary{position:absolute;left:4%;bottom:24px;width:58%;color:#607984;font-size:11px;line-height:1.6}.narrative-direct{position:absolute;right:4%;bottom:25px;color:var(--teal);font-size:13px;font-weight:700;pointer-events:auto;border-bottom:1px solid #7bb9b1;padding-bottom:2px}.narrative-direct span,.narrative-finish span{font-size:17px;margin-left:5px}.narrative-steps{position:absolute;inset:0;z-index:2;pointer-events:none}.narrative-step{width:min(37%,520px);min-height:100svh;margin-left:auto;margin-right:4%;padding:20svh 0 14svh;display:flex;flex-direction:column;justify-content:center;pointer-events:auto}.narrative-step>*{max-width:100%}.narrative-step h2{font-size:clamp(23px,2.3vw,36px);line-height:1.3;margin:9px 0 13px;letter-spacing:.01em}.narrative-step>p:not(.narrative-overline):not(.narrative-source){font-size:clamp(15px,1.3vw,18px);line-height:1.8;color:#435e6b}.narrative-card,.narrative-proof-grid{margin:22px 0;padding:17px 18px;border:1px solid #cce1df;border-radius:14px;background:#ffffffdc;box-shadow:0 6px 18px #0a475014}.narrative-card:not(.metrics-card){display:grid;grid-template-columns:repeat(6,auto);align-items:baseline;column-gap:10px}.narrative-card b{font:650 clamp(23px,2.4vw,38px)/1.15 "Segoe UI",Arial,sans-serif;color:var(--teal)}.narrative-card span{color:var(--muted);font-size:12px}.metrics-card{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.metrics-card div{min-width:0}.metrics-card small{display:block;color:var(--muted);font-size:11px;line-height:1.5}.metrics-card b{display:block;margin-top:3px;font-size:clamp(19px,2vw,30px);white-space:nowrap}.metrics-card.negative b{color:var(--clay)}.narrative-source{margin-top:auto!important;color:#6e828c!important;font-size:11px!important;line-height:1.6!important}.narrative-proof-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.narrative-proof-grid div{min-width:0}.narrative-proof-grid strong,.narrative-proof-grid span,.narrative-proof-grid small{display:block}.narrative-proof-grid strong{font:650 27px/1.2 "Segoe UI",Arial,sans-serif;color:var(--teal)}.narrative-proof-grid span{font-weight:700;font-size:13px;margin:3px 0 7px}.narrative-proof-grid small{color:var(--muted);font-size:11px;line-height:1.65}.narrative-finish{display:inline-flex;align-items:center;align-self:flex-start;margin-top:8px;padding:11px 16px;border-radius:999px;background:var(--teal);color:#fff;font-size:13px;font-weight:700;box-shadow:0 5px 15px #006e6522}.narrative-finish:hover{background:#005850;color:#fff}
-/* 21B · 观点句占主位，数字缩为图注，边界脚注逐幕保留。 */
-.narrative-step h2{font-family:var(--serif);font-weight:400;letter-spacing:.015em}
-.narrative-caption{display:block!important;margin:18px 0 9px;padding:11px 14px}
-.narrative-caption figcaption{margin-bottom:7px;color:#68818b;font:600 10px/1.4 var(--mono);letter-spacing:.08em}
-.narrative-caption>div{display:grid;grid-template-columns:repeat(6,auto);align-items:baseline;column-gap:9px}
-.narrative-caption.metrics-card{display:grid!important;grid-template-columns:repeat(3,1fr);gap:8px}
-.narrative-caption.metrics-card figcaption{grid-column:1/-1}
-.narrative-caption b{font-size:clamp(16px,1.65vw,23px)}
-.narrative-caption span{font-size:11px}
-.narrative-footnote{margin:0 0 5px!important;color:#607984!important;font-size:10px!important;line-height:1.55!important}
-@media(max-width:800px){
-  #narrative{min-height:500svh}.narrative-stage{min-height:520px;padding:14px}.narrative-head{left:14px;right:14px;top:14px;gap:10px}.narrative-head h1{font-size:25px}.narrative-kicker{font-size:9px;margin-bottom:4px}.narrative-progress{gap:4px;padding-top:2px}.narrative-progress button{width:19px;height:19px}.narrative-progress button:after{inset:5px}.narrative-progress span{display:none}.narrative-canvas-wrap{left:14px;top:91px;width:calc(100% - 28px);height:43svh;min-height:210px;border-radius:16px}.narrative-canvas-wrap:after{left:11px;bottom:9px;font-size:9px}.narrative-boundary{left:14px;right:14px;bottom:14px;width:auto;font-size:10px;line-height:1.45;padding-right:90px}.narrative-direct{right:14px;bottom:57px;font-size:12px}.narrative-steps{inset:0}.narrative-step{width:calc(100% - 28px);min-height:100svh;margin:0 14px;padding:45svh 0 12svh;justify-content:flex-start}.narrative-step h2{font-size:25px;margin:6px 0 9px}.narrative-step>p:not(.narrative-overline):not(.narrative-source){font-size:15px;line-height:1.7}.narrative-card,.narrative-proof-grid{margin:15px 0;padding:13px;border-radius:11px}.narrative-card:not(.metrics-card){column-gap:5px}.narrative-card b{font-size:24px}.narrative-card span{font-size:11px}.metrics-card{gap:6px}.metrics-card small{font-size:10px}.metrics-card b{font-size:18px}.narrative-source{font-size:10px!important}.narrative-proof-grid{gap:8px}.narrative-proof-grid strong{font-size:23px}.narrative-proof-grid span{font-size:12px}.narrative-proof-grid small{font-size:10px}.narrative-finish{font-size:12px;padding:10px 13px}
-}
-@media(max-width:390px){
-  .narrative-head h1{font-size:22px}.narrative-progress button{width:17px;height:17px}.narrative-progress button:after{inset:4px}.narrative-canvas-wrap{top:86px;height:39svh;min-height:190px}.narrative-step{padding-top:42svh}.narrative-step h2{font-size:22px}.narrative-step>p:not(.narrative-overline):not(.narrative-source){font-size:14px}.narrative-card:not(.metrics-card){grid-template-columns:repeat(3,auto);row-gap:4px}.narrative-card b{font-size:21px}.narrative-card span{font-size:10px}.metrics-card{grid-template-columns:1fr 1fr 1fr}.metrics-card b{font-size:16px}.narrative-proof-grid{grid-template-columns:1fr}.narrative-proof-grid div+div{border-top:1px solid #dbe8e7;padding-top:8px}.narrative-boundary{padding-right:0;bottom:12px}.narrative-direct{bottom:56px}
-}
-@media(prefers-reduced-motion:reduce){
-  .narrative-progress button:after{transition:none}
-  .narrative-finish{box-shadow:none}
-  /* 20D · 解码标记由脚本读取，CSS 同时清掉可能残留的动画和过渡。 */
-  [data-decode="signature"]{animation:none!important;transition:none!important}
-}
-
-/* 联动信息与原图同时可见。选中行和颜色之外还使用 aria-current 标记。 */
-.linked-rate{margin-top:14px;padding:10px 12px;background:var(--pale);border-radius:9px;overflow-wrap:anywhere}
-.linked-rate .link{margin:0 0 4px;white-space:normal}
-.linked-rate .quiet{margin:0}
-.linked-rate,.sync-link,.reset-gene{font-size:13px}
-.sync-link,.clear{flex:none;white-space:nowrap}
-.reset-gene{max-width:100%;overflow-wrap:anywhere}
-.geneTitle h2,.narrative-source{overflow-wrap:anywhere}
-.narrative-stage{pointer-events:none}
-.narrative-step{pointer-events:none}
-.narrative-step>*{pointer-events:auto}
-.narrative-steps{position:relative;margin-top:-100svh}
-.narrative-step{width:min(33%,520px)}
-@media(max-width:1050px){
-  .narrative-card:not(.metrics-card){grid-template-columns:repeat(3,auto)}
-  .metrics-card b{font-size:16px}
-  body.present .present-hint{display:none}
-}
-@media(max-width:800px){
-  body.present .narrative-stage{min-height:0;padding:14px}
-  body.present .narrative-head{top:14px;left:14px;right:14px}
-  body.present .narrative-head h1{font-size:clamp(20px,5.6vw,27px)}
-  .narrative-head{flex-wrap:wrap;row-gap:5px}
-  .narrative-head h1{font-size:clamp(19px,5.5vw,25px)}
-  .narrative-head>div:first-child{min-width:0}
-  .narrative-kicker{letter-spacing:.08em}
-  .narrative-progress{gap:3px}
-  .narrative-canvas-wrap,body.present .narrative-canvas-wrap{left:14px;top:85px;width:calc(100% - 28px);height:calc(44svh - 85px);min-height:132px}
-  .narrative-step,body.present .narrative-step{width:calc(100% - 28px);margin:0 14px;padding:46svh 0 6svh}
-  .narrative-step h2,body.present .narrative-step h2{font-size:clamp(19px,5.5vw,26px)}
-  body.present .narrative-step>p:not(.narrative-overline):not(.narrative-source){font-size:clamp(14px,3.9vw,18px)}
-  .narrative-card,.narrative-proof-grid{margin:10px 0;padding:10px}
-  .narrative-source{margin-top:8px!important}
-  .narrative-boundary{display:none}
-  .narrative-direct{bottom:auto;top:60px;z-index:4}
-  .narrative-stage{z-index:3;height:45svh;min-height:0;background:#f5faf9}
-  body.present .narrative-stage{height:45svh}
-  .narrative-steps{margin-top:-45svh}
-  .narrative-step{scroll-margin-top:0}
-}
 
 /* 21A · 统一刊头、章节目录、图注和页脚。 */
 :root{
   --sky:#0a0e1a;--paper:#ebeff3;--ash:#a2b1c3;--rule:#a7c4db38;
   --aqua:#85d7cf;--gold:#e0bd84;--seal:#e17258;
-  --serif:"Source Han Serif SC","Noto Serif CJK SC","Songti SC",STSong,SimSun,serif;
-  --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  --serif:STSong,"Songti SC","Source Han Serif SC","Noto Serif CJK SC",SimSun,serif;
+  --mono:Consolas,"SFMono-Regular","Liberation Mono",monospace;
   --mast:84px;--folio:clamp(80px,11.8svh,128px);
   --sheet:max(540px,100svh);
 }
@@ -577,9 +504,7 @@ body #metrics dt{font:12px var(--ui);margin:0}
 /* 临时图层只含命中的点，呼吸仅改变合成透明度，停止悬停后不留动画循环。 */
 .beacon{pointer-events:none;filter:drop-shadow(0 0 4px #80dde66b)}
 .starmap .plot:has(.beacon:not([hidden]))>canvas:first-child{opacity:.24}
-@keyframes breathe{0%,100%{opacity:.76}50%{opacity:1}}
 @media(prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine){
-  .beacon:not([hidden]){animation:breathe 2.2s ease-in-out infinite}
   .starmap .plot>canvas:first-child,nav a,.plain,.repo{transition:opacity .16s,color .16s}
 }
 @media(max-width:800px){
@@ -976,9 +901,8 @@ body[data-view=chord] #note b{color:var(--gold);font-weight:500}
 }
 /* 悬停预览只改变亮度。键盘保留焦点框，触屏沿用已有点按与锁定。 */
 @keyframes signal{to{stroke-dashoffset:-36}}
-@keyframes glimmer{0%,100%{filter:drop-shadow(0 0 2px #85d7cf38)}50%{filter:drop-shadow(0 0 6px #85d7cf99)}}
 @media(hover:hover) and (pointer:fine){
-  .effects:has(a:hover) a:not(:hover),.bars:has(a:hover) a:not(:hover),.presets:has(a:hover) a:not(:hover){opacity:.46}
+  .legend:has(button:hover) button:not(:hover),.effects:has(a:hover) a:not(:hover),.bars:has(a:hover) a:not(:hover),.presets:has(a:hover) a:not(:hover){opacity:.46}
   :is(.effects,.bars) a:hover{color:var(--aqua)}
   .wheel [data-type]:hover .arc-halo{stroke:var(--cell);stroke-opacity:.35}
   .wheel [data-type]:hover{opacity:1}
@@ -986,16 +910,71 @@ body[data-view=chord] #note b{color:var(--gold);font-weight:500}
 @media(min-width:801px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none){
   .wheel g,.wheel .band,.effects a,.bars a,.presets a,.pair-list button,.spatial .plot>canvas{transition:opacity .18s}
   .wheel .hot .flow{animation:signal 1.1s linear infinite}
-  .effectRow:hover strong,.bars a:hover .det,.presets a:hover,.wheel .hot,.wheel [data-type]:hover .arc,
-  .pair-list .hot .dot,.spot-target:not([hidden]){animation:glimmer 2.4s ease-in-out infinite}
+  :is(.legend button,.effectRow,.bars a,.presets a,.wheel [data-type]):hover{animation:unified-glow 2.4s ease-in-out infinite}
+  #scene :is(.legend,.effects,.bars,.presets) :is(a,button):hover{opacity:1}
 }
-/* 21B · 移动端图注继续收缩，脚注保持在幕内。 */
-@media(max-width:800px){
-  .narrative-caption{margin:12px 0 7px;padding:9px 10px}
-  .narrative-caption>div{column-gap:5px}
-  .narrative-caption b{font-size:17px}
-  .narrative-caption span{font-size:10px}
-  .narrative-caption.metrics-card{gap:5px}
-  .narrative-footnote{font-size:9px!important;line-height:1.45!important}
+
+/* 21C · 视图过渡收尾。新视图从旧点云的中心向外展开，移动端也沿用同一节奏。 */
+@keyframes route-slide-next{
+  from{opacity:0;translate:3% 0;clip-path:inset(0 0 0 8%)}
+  to{opacity:1;translate:0;clip-path:inset(0)}
 }
-.narrative-caption.metrics-card b{white-space:normal;overflow-wrap:anywhere}
+@keyframes route-slide-prev{
+  from{opacity:0;translate:-3% 0;clip-path:inset(0 8% 0 0)}
+  to{opacity:1;translate:0;clip-path:inset(0)}
+}
+@keyframes chord-arc-grow{
+  from{opacity:0;stroke-dasharray:0 1000}
+  to{opacity:1;stroke-dasharray:500 1000}
+}
+@keyframes composition-row-rise{
+  from{opacity:0;translate:0 16px}
+  to{opacity:1;translate:0}
+}
+@keyframes unified-glow{
+  0%,100%{filter:drop-shadow(0 0 2px #85d7cf38)}
+  50%{filter:drop-shadow(0 0 7px #85d7cf99)}
+}
+@media(prefers-reduced-motion:no-preference) and (forced-colors:none){
+  /* 滑入过程不扩大窄屏视口，避免浏览器取消共享元素过渡。 */
+  body.route-enter .layout,
+  body.route-enter .chord-limit{
+    animation:route-slide-next .46s cubic-bezier(.22,.75,.28,1) both
+  }
+  :root[data-transition-direction=prev] body.route-enter .layout,
+  :root[data-transition-direction=prev] body.route-enter .chord-limit{
+    animation-name:route-slide-prev
+  }
+  body.route-enter .wheel .arc{animation:chord-arc-grow .72s cubic-bezier(.2,.84,.32,1) both}
+  body.route-enter .wheel .band{animation:composition-row-rise .5s cubic-bezier(.2,.84,.32,1) both}
+  body.route-enter .effects a.effectRow{
+    animation:composition-row-rise .48s cubic-bezier(.2,.84,.32,1) both;
+    animation-delay:calc(var(--row-index,0) * 32ms)
+  }
+  /* 五个视图的已选元素共用 2.4 秒呼吸，点按产生的 .hot/.chosen 也适用。 */
+  :is(.starmap .legend button[aria-pressed=true],.starmap .caption:has(.clear) b,
+      .effectRow.chosen,.bars a.chosen,.presets a.current,.wheel .hot,.wheel [aria-pressed=true],
+      .pair-list .hot,.pair-list [aria-pressed=true],.spot-target:not([hidden]),.beacon:not([hidden])){
+    animation:unified-glow 2.4s ease-in-out infinite
+  }
+  .legend:has(button[aria-pressed=true]) button:not([aria-pressed=true]),
+  .effects:has(.effectRow.chosen) a:not(.chosen),
+  .bars:has(a.chosen) a:not(.chosen),
+  .presets:has(a.current) a:not(.current),
+  .wheel:has(.hot) g:not(.hot):not([aria-pressed=true]),
+  .pair-list:has(.hot) button:not(.hot):not([aria-pressed=true]){opacity:.42}
+  /* 共享元素截图的方向感，旧画面向外退，新画面从点位方向进入。 */
+  :root[data-transition-direction=next]::view-transition-old(atlas-primary),
+  :root[data-transition-direction=next]::view-transition-old(atlas-detail){animation:route-slide-prev .28s ease both reverse}
+  :root[data-transition-direction=next]::view-transition-new(atlas-primary),
+  :root[data-transition-direction=next]::view-transition-new(atlas-detail){animation:route-slide-next .42s cubic-bezier(.22,.75,.28,1) both}
+  :root[data-transition-direction=prev]::view-transition-old(atlas-primary),
+  :root[data-transition-direction=prev]::view-transition-old(atlas-detail){animation:route-slide-next .28s ease both reverse}
+  :root[data-transition-direction=prev]::view-transition-new(atlas-primary),
+  :root[data-transition-direction=prev]::view-transition-new(atlas-detail){animation:route-slide-prev .42s cubic-bezier(.22,.75,.28,1) both}
+}
+@media(prefers-reduced-motion:reduce){
+  body.route-enter .layout,body.route-enter .chord-limit,
+  body.route-enter .wheel .arc,body.route-enter .wheel .band,
+  body.route-enter .effects a.effectRow{animation:none!important}
+}

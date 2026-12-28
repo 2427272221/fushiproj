@@ -9,7 +9,7 @@
   <title>肺腺癌图谱 · LUAD Atlas</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <!-- 先发起主脚本请求，与数据和样式并行加载。等文档解析完毕再执行。 -->
-  <script defer fetchpriority="high" src="app.js?v=21b"></script>
+  <script defer fetchpriority="high" src="app.js?v=21c"></script>
   <script>
     // 在样式和主脚本就绪之前开始读取两份首绘数据。解析和网络等待与页面准备重叠。
     const atlasStart=Promise.all(['atlas.json','cells.bin'].map(async file=>{
@@ -20,7 +20,7 @@
     // 主脚本稍后接管原 Promise，网络错误由视图统一提供重试入口。
     atlasStart.catch(()=>{});
   </script>
-  <link rel="stylesheet" href="style.css?v=21b">
+  <link rel="stylesheet" href="style.css?v=21c">
 </head>
 <body>
   <script>
