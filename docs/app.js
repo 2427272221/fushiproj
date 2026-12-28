@@ -794,20 +794,28 @@ async function geneView(state,seq) {
   };
   return ()=>showGene({projection,g,upper,idx,symbol,search,showTitle});
 }
-function scrambleEntrance(){
-  if(!motion.matches)return;
-  const alphabet='ACGTN';
-  $$('[data-scramble]').forEach(el=>{
-    const text=el.dataset.scramble||el.textContent;let start;
-    function tick(now){
-      if(!el.isConnected)return;
-      if(!motion.matches){el.textContent=text;el.classList.remove('scramble-in');return}
-      start??=now;const p=Math.min(1,(now-start)/560),keep=Math.floor(text.length*p);
-      el.textContent=text.slice(0,keep)+Array.from({length:text.length-keep},(_,i)=>alphabet[(i+Math.floor(now/50))%alphabet.length]).join('');
-      if(p<1)requestAnimationFrame(tick);else{el.textContent=text;el.classList.remove('scramble-in')}
-    }
-    el.classList.add('scramble-in');requestAnimationFrame(tick);
-  });
+let stopScramble=null;
+function scrambleEntrance(el){
+  if(!el?.isConnected||!motion.matches||document.hidden)return;
+  stopScramble?.();
+  const text=el.dataset.scramble,alphabet='ACGTN',start=performance.now();
+  let timer;
+  stopScramble=()=>{
+    clearTimeout(timer);
+    el.textContent=text;
+    el.classList.remove('scramble-in');
+    stopScramble=null;
+  };
+  // 字符每 50 ms 变化一次。即使绘制帧延迟，也能在下一次换字前恢复原名。
+  function tick(){
+    const elapsed=performance.now()-start;
+    if(!motion.matches||elapsed>=560||!el.isConnected)return stopScramble();
+    const keep=Math.floor(text.length*elapsed/560),step=Math.floor(elapsed/50);
+    el.textContent=text.slice(0,keep)+Array.from({length:text.length-keep},(_,i)=>alphabet[(i+step)%alphabet.length]).join('');
+    timer=setTimeout(tick,Math.min(50,560-elapsed));
+  }
+  el.classList.add('scramble-in');
+  tick();
 }
 function showGene({projection,g,upper,idx,symbol,search,showTitle}){
   const {single,stats,expr,values}=projection,state=readRouteState(),selectedCluster=state.cluster;
@@ -839,7 +847,10 @@ function showGene({projection,g,upper,idx,symbol,search,showTitle}){
     const list=chosen.parentElement;
     list.scrollTop=chosen.getBoundingClientRect().top-list.getBoundingClientRect().top-list.clientHeight/2;
   }
-  if(motion.matches)requestAnimationFrame(scrambleEntrance);
+  if(motion.matches){
+    const symbolTitle=$('[data-scramble]',scene);
+    requestAnimationFrame(()=>scrambleEntrance(symbolTitle));
+  }
 }
 function decodeSpots(raw) {
   const n=3858;
@@ -1029,6 +1040,7 @@ function countMetrics(){
 }
 function stopEffects(){
   clearPointer();endCount();
+  stopScramble?.();
   transition?.skipTransition();transition=null;
   $('.pulse',scene)?.classList.remove('pulse');
 }
