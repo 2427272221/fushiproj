@@ -12,6 +12,7 @@ const paths = {
   compare:'<path d="M3 20h18M6 16V9m6 7V4m6 12v-5" stroke-width="2.5"/>',
   gene:'<path d="M4 3c0 14 16 4 16 18M20 3c0 14-16 4-16 18M5 6h14M5 18h14M8 9h6m-4 6h6"/>',
   space:'<path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5m0-5-9 5"/>',
+  chord:'<circle cx="12" cy="12" r="9"/><path d="M5 6q9 9 14 0M3 12q7 0 12 8M5 18q8-8 16-6"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/>',
   github:'<path fill="currentColor" stroke="none" d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.24.75-.53v-2.07c-3.05.66-3.7-1.29-3.7-1.29-.5-1.28-1.22-1.62-1.22-1.62-1-.68.07-.67.07-.67 1.1.08 1.68 1.13 1.68 1.13.98 1.69 2.58 1.2 3.21.92.1-.72.38-1.2.7-1.48-2.44-.27-5-1.22-5-5.43 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.91 0 0 .93-.3 3.03 1.12a10.55 10.55 0 0 1 5.51 0c2.1-1.42 3.03-1.12 3.03-1.12.61 1.51.23 2.63.11 2.91.71.77 1.14 1.75 1.14 2.95 0 4.22-2.57 5.15-5.02 5.42.4.34.74 1.01.74 2.04v3.05c0 .3.2.64.76.53A11 11 0 0 0 12 1Z"/>',
   external:'<path d="M6 18 18 6M7 6h11v11"/>',
@@ -35,7 +36,7 @@ const scene = $('#scene'), note = $('#note');
 $('.skip').onclick=e=>{e.preventDefault();$('#content').focus()};
 // 20D 统一用 query 表达可分享状态，同时继续解析 20B 的 hash 链接。
 const mobile=()=>matchMedia('(max-width: 800px)').matches;
-const pages=['atlas','gene','compare','space'];
+const pages=['atlas','gene','compare','space','chord'];
 const presentMode=()=>new URLSearchParams(location.search).get('present')==='1';
 const indexIn=(s,n)=>/^\d+$/.test(s)&&+s<n?+s:null;
 function readRouteState(url=location){
@@ -49,7 +50,7 @@ function readRouteState(url=location){
     try{gene=decodeURIComponent(raw)}catch{gene=raw}
   }
   if(key==='atlas'&&/^c\d+$/.test(raw)){cluster=indexIn(raw.slice(1),26);type=null;mode='cluster'}
-  if((key==='atlas'&&/^t\d+$/.test(raw))||(['compare','space'].includes(key)&&/^\d+$/.test(raw))){
+  if((key==='atlas'&&/^t\d+$/.test(raw))||(['compare','space','chord'].includes(key)&&/^\d+$/.test(raw))){
     type=indexIn(raw.replace(/^t/,''),16);cluster=null;mode='type';
   }
   if(view==='gene'&&!gene)gene='FOXP3';
@@ -226,7 +227,7 @@ const initial = atlasStart.then(([a,raw])=>{
   const counts={cluster:a.clusters.map(c=>c.n),type:shortTypes.map(()=>0),origin:[n-a.tumor,a.tumor]};
   for(const {type:t,n:size} of a.clusters)counts.type[t<0?16:t]+=size;
   atlas=a;
-  cells={n,cluster,type,origin,aspect,x,y,counts};
+  cells={n,cluster,type,origin,aspect,x,y,counts,xy};
 });
 function heading(title,source,items) {
   document.title=title+' · 肺腺癌图谱';
@@ -331,7 +332,7 @@ class Scatter {
   }
   reset(){this.z=1;this.dx=0;this.dy=0;this.schedule()}
   schedule(){
-    this.bubble.hidden=true;
+    this.dismiss();
     if(!this.frame) this.frame=requestAnimationFrame(()=>{this.frame=0;this.draw()});
   }
   zoom(f,x=this.w/2,y=this.h/2){
@@ -356,7 +357,7 @@ class Scatter {
       points.set(e.pointerId,p);
       start=p;moved=points.size>1;
       if(points.size===2) [pinch,mid]=two();
-      this.bubble.hidden=true;
+      this.dismiss();
     };
     el.onpointermove=e=>{
       const p=pos(e), prev=points.get(e.pointerId);
@@ -382,9 +383,10 @@ class Scatter {
       }
     };
     el.onpointercancel=el.onlostpointercapture=e=>points.delete(e.pointerId);
-    el.onpointerleave=e=>{if(e.pointerType!=='touch')this.bubble.hidden=true};
+    el.onpointerleave=e=>{if(e.pointerType!=='touch')this.dismiss()};
     el.onwheel=e=>{e.preventDefault();this.zoom(Math.exp(-Math.sign(e.deltaY)*.2),...pos(e))};
     el.onkeydown=e=>{
+      if(e.key==='Escape')this.dismiss();
       const action={'+':()=>this.zoom(1.3),'=':()=>this.zoom(1.3),'-':()=>this.zoom(.77),'0':()=>this.reset(),
         ArrowLeft:()=>this.dx+=26,ArrowRight:()=>this.dx-=26,ArrowUp:()=>this.dy+=26,ArrowDown:()=>this.dy-=26}[e.key];
       if(action){e.preventDefault();action();this.schedule()}
@@ -392,8 +394,48 @@ class Scatter {
     const actions={plus:()=>this.zoom(1.4),minus:()=>this.zoom(1/1.4),reset:()=>this.reset(),save:()=>this.save()};
     $$('[data-act]').forEach(b=>b.onclick=actions[b.dataset.act]);
   }
+  // 透镜从原始 spot 坐标重画，复用色阶和 TLS 边界，不放大已栅格化的屏幕像素。
+  inspectSpot(i){
+    if(this.spot===i)return;
+    const {d,o,w,h,ratio,sx,sy}=this;
+    const x=this.left+sx*d.x[i],y=this.top+sy*d.y[i];
+    const size=Math.min(182,Math.floor(w*.42),Math.floor(h*.56)),mid=size/2;
+    const glass=this.bubble;
+    const lens=$('canvas',glass),mark=$('.spot-target');
+    const left=x<w/2?Math.min(w-size-5,x+22):Math.max(5,x-size-22);
+    // 缩放控件占据右下角。小屏放大镜靠边时，为控件留出空间。
+    const limit=left+size>w-60?h-132-size:h-size-6;
+    glass.style.left=left+'px';
+    glass.style.top=Math.max(5,Math.min(limit,y-mid))+'px';
+    glass.style.width=glass.style.height=size+'px';
+    const pixels=Math.round(size*ratio);
+    if(lens.width!==pixels||lens.height!==pixels)lens.width=lens.height=pixels;
+    const c=lens.getContext('2d');
+    c.setTransform(pixels/size,0,0,pixels/size,0,0);
+    c.fillStyle='#fff';c.fillRect(0,0,size,size);
+    this.spots(c,d,mid-3*sx*d.x[i],mid-3*sy*d.y[i],3*sx,3*sy,size,size);
+    // 同心双描边在最浅和最深色阶都可辨认，保留圆心的真实权重颜色。
+    const r=Math.min(mid*.45,3*this.radius+2);
+    c.beginPath();c.arc(mid,mid,r,0,Math.PI*2);
+    c.strokeStyle='#fff';c.lineWidth=4;c.stroke();
+    c.strokeStyle='#123347';c.lineWidth=1.7;c.stroke();
+    mark.style.left=x+'px';mark.style.top=y+'px';
+    mark.style.width=mark.style.height=Math.max(13,2*this.radius+5)+'px';
+    glass.hidden=mark.hidden=false;
+    this.spot=i;
+    $('#spot-info').innerHTML=o.tip(i);
+  }
+  dismiss(){
+    this.bubble.hidden=true;
+    if(this.spot!=null){
+      this.spot=null;
+      $('.spot-target').hidden=true;
+      $('#spot-info').textContent=this.o.hint;
+    }
+  }
   hover(x,y,r=8){
-    if(!this.sx)return -1;
+    if(!this.sx||this.frame)return -1;
+    if(this.o.space)r=Math.max(r,this.radius*1.35);
     const d=this.d,b=this.bubble;
     let best=Math.max(r,this.radius)**2, found=-1;
     for(let i=0;i<d.n;i++){
@@ -401,6 +443,10 @@ class Scatter {
       if(u*u>best)continue;
       const v=d.y[i]*this.sy+this.top-y,dist=u*u+v*v;
       if(dist<=best){found=i;best=dist}
+    }
+    if(this.o.space){
+      if(found<0)this.dismiss();else this.inspectSpot(found);
+      return found;
     }
     b.hidden=found<0;
     if(found>=0){
@@ -420,7 +466,7 @@ class Scatter {
     Object.assign(this,{sx,sy,left:l,top:t});
     c.setTransform(ratio,0,0,ratio,0,0);
     c.fillStyle='#fff';c.fillRect(0,0,w,h);
-    if(o.space) this.spots(c,d,l,t,sx,sy);
+    if(o.space){this.radius=d.pitch*sx*.44;this.spots(c,d,l,t,sx,sy)}
     else this.scatter(c,d,l,t,sx,sy);
     if(o.labels) this.labels(c,o.labels,l,t,sx,sy);
     if(!this.first){
@@ -488,8 +534,8 @@ class Scatter {
     }
     c.restore();
   }
-  spots(c,d,l,t,sx,sy){
-    const r=this.radius=d.pitch*sx*.44;
+  spots(c,d,l,t,sx,sy,width=this.w,height=this.h){
+    const r=d.pitch*sx*.44;
     const circle=(i,rad,color)=>{
       const x=l+sx*d.x[i],y=t+sy*d.y[i];
       if(x< -rad||x>this.w+rad||y< -rad||y>this.h+rad)return;
@@ -543,36 +589,35 @@ class Scatter {
 // 标签锚点取定版坐标的簇中位数，避免多簇大类的标签漂在空白区。
 function anchors(mode) {
   if(mode==='origin') return null;
-  // 仅在簇内副本上做选择，避免为一个中位数排序全部细胞。偶数长度仍取靠右下标。
-  const xs=atlas.clusters.map(c=>new Float32Array(c.n)),ys=atlas.clusters.map(c=>new Float32Array(c.n));
-  const next=new Uint32Array(atlas.clusters.length);
-  for(let i=0;i<cells.n;i++){
-    const c=cells.cluster[i],j=next[c]++;
-    xs[c][j]=cells.x[i];ys[c][j]=cells.y[i];
+  // 位置最初量化为 16 位。先数高字节，再只统计中位桶的低字节，
+  // 两次顺序读取得到全部簇的精确中位点，偶数个点仍取靠右下标。
+  const {cluster,xy,n}=cells;
+  const count=atlas.clusters.length*2;
+  const bins=new Uint32Array(count*256),mid=new Uint32Array(count);
+  const high=new Uint32Array(count);
+  for(let i=0;i<count;i++)mid[i]=atlas.clusters[i>>1].n>>1;
+  for(let i=0;i<cluster.length;i++){
+    const offset=cluster[i]<<9;
+    bins[offset+(xy[i]>>8)]++;
+    bins[offset+256+((65535-xy[n+i])>>8)]++;
   }
-  function med(a){
-    const mid=a.length>>1;
-    let lo=0,hi=a.length-1;
-    while(lo<hi){
-      let i=lo,j=hi;
-      const pivot=a[(lo+hi)>>1];
-      while(i<=j){
-        while(a[i]<pivot)i++;
-        while(a[j]>pivot)j--;
-        if(i<=j){
-          const v=a[i];a[i++]=a[j];a[j--]=v;
-        }
-      }
-      if(mid<=j)hi=j;
-      else if(mid>=i)lo=i;
-      else break;
-    }
-    return a[mid];
+  function bucket(i){
+    let k=0;
+    while(k<255&&mid[i]>=bins[256*i+k])mid[i]-=bins[256*i+k++];
+    return k;
   }
+  for(let i=0;i<count;i++)high[i]=bucket(i);
+  bins.fill(0);
+  for(let i=0;i<cluster.length;i++){
+    const k=cluster[i]*2,u=xy[i],v=65535-xy[n+i];
+    if((u>>8)===high[k])bins[k*256+(u&255)]++;
+    if((v>>8)===high[k+1])bins[(k+1)*256+(v&255)]++;
+  }
+  const med=i=>Math.fround((high[i]*256+bucket(i))/65535);
   const names=['CD4 T','CD8 T','巨噬细胞','NK / T','巨噬细胞','肿瘤上皮*','AT2','B 谱系','炎症单核','Treg','间质','肥大细胞','树突状细胞','增殖','内皮','B 谱系','巨噬细胞','气道上皮','AT1','间质','气道上皮','内皮','树突状细胞'];
   return atlas.clusters.flatMap(({type},i)=>{
     if(mode==='type'&&(i>=23||[16,19,20,21,22].includes(i)))return [];
-    return [[med(xs[i]),med(ys[i]),mode==='type'?names[i]:String(i),mode==='type'?type:i]];
+    return [[med(2*i),med(2*i+1),mode==='type'?names[i]:String(i),mode==='type'?type:i]];
   });
 }
 const anchorSets={};
@@ -864,6 +909,11 @@ function decodeSpots(raw) {
   return {n,aspect:w/h,x:Float32Array.from(x,u=>(u-minX)/w),y:Float32Array.from(y,v=>(v-minY)/h),
           weights:new Float32Array(raw,n*4,n*16),region,tls,pitch:pitch/w};
 }
+// 弦图只在首次进入时下载，首页不加载通路数据和绘图逻辑。
+async function chordView(state){
+  const {showChord}=await import('./chord.js?v=20e');
+  return ()=>showChord(state);
+}
 async function spaceView(state,seq) {
   const [raw,projection]=await Promise.all([get('spots.bin'),state.gene?loadGeneProjection(state.gene,seq,true):null]);
   if(seq!==sequence)return;
@@ -902,7 +952,7 @@ function showSpace(raw,projection,state){
     `<div class="sideTitle"><h2>区域解读</h2><span class="badge amber">跨病理探索</span></div>
     <div class="inside explore"><p class="overline">${dot('#cc6318')}B 谱系聚集区</p>
     <h2>未成熟 TLS 候选</h2>
-    <p>按 B 谱系权重前 10% 的点，标出六邻接下最大的连通区域。切换细胞类型时，候选边界保持固定。</p>
+    <p>以肺腺癌为参考，探索独立肺鳞癌切片。按 B 谱系权重前 10% 的点，标出六邻接下最大的连通区域。切换细胞类型时，候选边界保持固定。</p>
     <div class="summary"><div><strong>142</strong>区内 spot</div><div><strong>100</strong>检出 CD79A</div></div>
     ${geneChip}<h3>${atlas.types[current]} · 平均权重</h3>
     ${[true,false].map(inside=>{
@@ -915,10 +965,33 @@ function showSpace(raw,projection,state){
   $('.axes').remove();
   $('.caption').innerHTML=scaleKey('模型权重',max.toFixed(3))+'<span id="tlsKey"><i class="ring"></i> TLS 候选区</span>';
   note.innerHTML=icon('info')+'<span>肺腺癌参考投影至一张独立肺鳞癌切片，采用 Tangram 验证模型。仅探索空间定位，无法验证肺腺癌配对差异或确诊三级淋巴结构（TLS）。</span>';
+  const instruction='悬停或点按 spot 查看权重';
+  $('.spatial .plot').insertAdjacentHTML('beforebegin',`<div class="lens-bar">
+    <b>3× 放大镜</b><span id="spot-info" role="status">${instruction}</span>
+    <button class="link" id="locate-tls">定位候选区</button></div>`);
+  const glass=$('.spatial .bubble');
+  glass.classList.add('loupe');
+  glass.innerHTML='<canvas aria-hidden="true"></canvas>';
+  glass.insertAdjacentHTML('afterend','<i class="spot-target" hidden></i>');
   const opts={space:true,kind:'space',desc:atlas.types[current]+' · 空间权重',foot:'肺鳞癌 · 跨病理探索 · 0 – '+max.toFixed(3),
-    tls:true,groups,tip:i=>`<strong>${atlas.types[current]} · ${w[i].toFixed(4)}</strong><br>${d.tls[i]?'TLS 候选区内':'候选区外'}`};
+    tls:true,groups,hint:instruction,tip:i=>`权重 <b>${w[i].toFixed(4)}</b> · ${d.tls[i]?'TLS 候选区内':'TLS 候选区外'}`};
   graph=new Scatter(d,opts);
-  $('.switch input').onchange=e=>{opts.tls=e.target.checked;$('#tlsKey').hidden=!opts.tls;graph.schedule()};
+  const locate=$('#locate-tls');
+  // 取离候选区几何中心最近的实际 spot。手动定位时复位视窗，不用插值构造权重。
+  locate.onclick=()=>{
+    const mean=v=>d.region.reduce((s,i)=>s+v[i],0)/d.region.length;
+    const x=mean(d.x),y=mean(d.y);
+    const dist=i=>Math.hypot((d.x[i]-x)*d.aspect,d.y[i]-y);
+    const spot=d.region.reduce((a,b)=>dist(a)<dist(b)?a:b);
+    graph.reset();
+    const currentGraph=graph;
+    requestAnimationFrame(()=>{if(graph===currentGraph&&opts.tls)graph.inspectSpot(spot)});
+  };
+  $('.switch input').onchange=e=>{
+    opts.tls=e.target.checked;
+    $('#tlsKey').hidden=locate.hidden=!opts.tls;
+    graph.schedule();
+  };
 }
 
 // 每条线连接该类两侧的汇总中位数。配对差值及其区间从配对统计表单独读取。
@@ -1089,7 +1162,7 @@ async function route(){
     await initial;
     if(seq!==sequence)return;
     const linked=linkedState(state);
-    const paint=await ({atlas:atlasView,gene:geneView,space:spaceView,compare:compareView})[page](linked,seq);
+    const paint=await ({atlas:atlasView,gene:geneView,space:spaceView,compare:compareView,chord:chordView})[page](linked,seq);
     if(seq!==sequence)return;
     clearTimeout(timer);
     $('.loading',scene)?.remove();

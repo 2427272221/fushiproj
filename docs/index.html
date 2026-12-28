@@ -4,10 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#006e65">
-  <meta name="description" content="交互探索肺腺癌单细胞图谱、配对组成、基因检出和跨病理空间投影。由 pub.kk 基于公开数据整理。">
+  <meta name="description" content="交互探索肺腺癌单细胞图谱、配对组成、基因检出、跨病理空间投影和细胞通讯候选。由 pub.kk 基于公开数据整理。">
   <meta name="author" content="pub.kk">
   <title>肺腺癌图谱 · LUAD Atlas</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <!-- 先发起主脚本请求，与数据和样式并行加载。等文档解析完毕再执行。 -->
+  <script defer fetchpriority="high" src="app.js?v=20e"></script>
   <script>
     // 在样式和主脚本就绪之前开始读取两份首绘数据。解析和网络等待与页面准备重叠。
     const atlasStart=Promise.all(['atlas.json','cells.bin'].map(async file=>{
@@ -18,8 +20,7 @@
     // 主脚本稍后接管原 Promise，网络错误由视图统一提供重试入口。
     atlasStart.catch(()=>{});
   </script>
-  <link rel="stylesheet" href="style.css?v=20d2">
-  <script defer fetchpriority="high" src="app.js?v=20d2"></script>
+  <link rel="stylesheet" href="style.css?v=20e">
 </head>
 <body>
   <section id="narrative" hidden aria-label="滚动叙事证据链">
@@ -99,6 +100,7 @@
         <a href="#compare" data-page="compare"><i data-icon="compare"></i>组成对比</a>
         <a href="#gene" data-page="gene"><i data-icon="gene"></i>基因查询</a>
         <a href="#space" data-page="space"><i data-icon="space"></i>空间视图</a>
+        <a href="?view=chord" data-page="chord"><i data-icon="chord"></i>通讯弦图</a>
       </nav>
       <div class="external">
         <button class="plain" id="about" aria-haspopup="dialog"><i data-icon="info"></i>项目说明</button>
@@ -122,11 +124,12 @@
     <div class="modalHead"><h2 id="guide-title">项目说明与证据边界</h2><button class="icon" aria-label="关闭说明" id="close"><i data-icon="close"></i></button></div>
     <div class="prose">
       <p>这张图谱展示肺腺癌肿瘤与远端正常肺的细胞组成。GSE131907 共 16 位患者、26 份样本，质控后保留 96,699 个细胞。图谱采用 30 个主成分、Harmony 校正与 Leiden 0.8 聚类。</p>
-      <h3>如何读这四张图</h3>
+      <h3>如何读这五张图</h3>
       <p><b>UMAP</b> 中每个点代表一个细胞，邻近表示转录特征相似。簇 3 混有 NK 与细胞毒 T，簇 5 的肿瘤上皮身份需验证。簇 23–25 的 104 个细胞单列待复核。</p>
       <p><b>组成对比</b> 以 10 对手术样本为单位，比较捕获细胞的相对比例。7 项变化通过校正且在两套敏感性分析中同向。配对线只连接两侧汇总中位数。相对占比下降不能推出绝对细胞数减少。</p>
       <p><b>基因查询</b> 显示每万 UMI 归一化后取 log1p 的表达。检出指原始 UMI 大于零，均值包含零值。未检出也可能受测序深度影响。</p>
       <p><b>空间投影</b> 使用一张独立肺鳞癌切片。模型权重仅用于探索定位，无法直接读作细胞比例。B 谱系聚集区仍需病理复核。</p>
+      <p><b>通讯弦图</b> 汇总巨噬细胞与四类接收细胞的表达证据。LIANA 未做置换检验，没有 q 值，不能据此推断受体结合或信号活性。</p>
       <h3>不同队列支持哪些方向？</h3>
       <p>在统一的四组分分析中，原队列 10 对与独立队列 GSE154826 的 23 对均显示 Treg、B 谱系相对增加，NK 相对减少。TCGA-LUAD 的 509 例肿瘤与 59 份正常组织相比，Treg 和 B 谱系签名偏高，细胞毒淋巴签名偏低。bulk 信号无法分开 NK 和细胞毒 T 的贡献。</p>
       <p>突变关联中，KEAP1 突变组 Treg 签名较低、EGFR 突变组细胞毒签名较低，均通过校正。STK11 的三项签名方向符合预期，KRAS 的三项均与预设相反，这六项都未通过校正。</p>
