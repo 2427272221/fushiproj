@@ -92,21 +92,44 @@ function installRouteLinks(){
   });
 }
 const narrativeRoot=$('#narrative'),narrativeCanvas=$('#narrative-canvas');
-const narrativeKey='fushiproj.narrative.20b';
-let narrativeIndex=0,narrativeObserver,narrativeResize;
+const narrativeKey='fushiproj.narrative.21b';
+const narrativeReduced=matchMedia('(prefers-reduced-motion: reduce)');
+let narrativeIndex=0,narrativeObserver,narrativeResize,narrativeAnimation=0,narrativeCenters,narrativeScrollLock=false,narrativeScrollUnlock=0;
 const isDirectEntry=()=>Boolean((location.search||location.hash)&&!presentMode());
 function narrativeWasSeen(){try{return localStorage.getItem(narrativeKey)==='1'}catch{return false}}
 function rememberNarrative(){try{localStorage.setItem(narrativeKey,'1')}catch{/* 无持久存储时仍允许本次浏览继续。 */}}
 function narrativeLabels(index){
   return [
-    [['26 簇全景',50,47]],
-    [['Treg 高亮',54,40]],
-    [['簇 3 · NK / 细胞毒 T',47,57]],
-    [['B 谱系 · TLS 候选',54,45]],
-    [['23 对复现 + TCGA 509 例',50,50]]
+    [['全图参照',50,47]],
+    [['Treg ↑',54,40],['B 谱系 ↑',44,58]],
+    [['NK / 细胞毒 T ↓',47,57]],
+    [['B 谱系 → TLS 候选',54,45]],
+    [['GSE131907',18,86],['GSE154826',50,86],['TCGA-LUAD',82,86]]
   ][index]||[];
 }
-function narrativeRender(index=narrativeIndex){
+function narrativeCentroids(){
+  if(narrativeCenters||!cells)return narrativeCenters||{b:{x:.5,y:.5}};
+  let bX=0,bY=0,bN=0;
+  for(let i=0;i<cells.n;i++)if(cells.type[i]===4){bX+=cells.x[i];bY+=cells.y[i];bN++}
+  narrativeCenters={b:{x:bN?bX/bN:.5,y:bN?bY/bN:.5}};
+  return narrativeCenters;
+}
+function narrativePoint(index,i){
+  const type=cells.type[i],cluster=cells.cluster[i];
+  let x=cells.x[i],y=cells.y[i],alpha=.31;
+  if(index===1)alpha=type===3?.94:.045;
+  else if(index===2)alpha=cluster===3?.035:.3;
+  else if(index===3){
+    alpha=type===4?.94:.045;
+    if(type===4){
+      const b=narrativeCentroids().b;x=x*.56+b.x*.44;y=y*.56+b.y*.44;
+    }
+  }else if(index===4){
+    const panel=i%3;x=.08+panel*.32+cells.x[i]*.24;y=.18+cells.y[i]*.62;alpha=.58;
+  }
+  return {x,y,alpha};
+}
+function narrativeRender(index=narrativeIndex,mix=1,from=index){
   if(!narrativeCanvas||!cells)return;
   const box=narrativeCanvas.getBoundingClientRect(),ratio=Math.min(devicePixelRatio||1,2);
   if(!box.width||!box.height)return;
@@ -120,41 +143,61 @@ function narrativeRender(index=narrativeIndex){
   const px=i=>box.width/2+(cells.x[i]-.5)*sx;
   const py=i=>box.height/2+(cells.y[i]-.5)*sy;
   const radius=Math.max(.7,Math.min(2.1,box.width/520));
+  const t=Math.max(0,Math.min(1,mix));
   for(let i=0;i<cells.n;i++){
-    const type=cells.type[i],cluster=cells.cluster[i];
-    let alpha=.31;
-    if(index===1)alpha=type===3?.94:.045;
-    else if(index===2)alpha=cluster===3?.035:.32;
-    else if(index===3)alpha=type===4?.94:.045;
-    else if(index===4)alpha=.28;
-    c.globalAlpha=alpha;c.fillStyle=colors[type];c.beginPath();c.arc(px(i),py(i),radius,0,Math.PI*2);c.fill();
+    const type=cells.type[i],a=narrativePoint(from,i),b=narrativePoint(index,i);
+    const x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,alpha=a.alpha+(b.alpha-a.alpha)*t;
+    c.globalAlpha=alpha;c.fillStyle=colors[type];c.beginPath();c.arc(box.width/2+(x-.5)*sx,box.height/2+(y-.5)*sy,radius,0,Math.PI*2);c.fill();
+  }
+  if(index===3&&t>.55){
+    const b=narrativeCentroids().b,bx=box.width/2+(b.x-.5)*sx,by=box.height/2+(b.y-.5)*sy;
+    c.globalAlpha=.28;c.strokeStyle='#008e86';c.lineWidth=2;c.setLineDash([5,5]);c.beginPath();c.ellipse(bx,by,Math.max(22,sx*.12),Math.max(18,sy*.1),-.2,0,Math.PI*2);c.stroke();c.setLineDash([]);
+  }else if(index===4&&t>.55){
+    c.globalAlpha=.55;c.strokeStyle='#8bbab355';c.lineWidth=1;
+    for(const x of [.333,.666]){c.beginPath();c.moveTo(box.width*x,pad);c.lineTo(box.width*x,box.height-pad);c.stroke()}
   }
   c.globalAlpha=1;c.strokeStyle='#8bbab355';c.lineWidth=1;c.strokeRect(pad,pad,box.width-2*pad,box.height-2*pad);
   const ann=$('#narrative-annotation');ann.replaceChildren();
   for(const [text,left,top] of narrativeLabels(index)){const tag=document.createElement('span');tag.textContent=text;tag.style.left=left+'%';tag.style.top=top+'%';ann.append(tag)}
 }
 function updateNarrative(index){
+  const previous=narrativeIndex;
   narrativeIndex=Math.max(0,Math.min(4,index));
   $$('#narrative [data-narrative-step]').forEach((b,i)=>{
     if(i===narrativeIndex)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
   });
   $('#narrative-count').textContent=String(narrativeIndex+1);
   $$('.narrative-step',narrativeRoot).forEach((s,i)=>s.classList.toggle('is-active',i===narrativeIndex));
-  narrativeRender();
+  cancelAnimationFrame(narrativeAnimation);narrativeAnimation=0;
+  if(previous===narrativeIndex||narrativeReduced.matches){narrativeRender(narrativeIndex,1,previous);return}
+  const started=performance.now(),duration=620;
+  const frame=now=>{
+    const p=Math.min(1,(now-started)/duration),e=p<.5?2*p*p:1-((-2*p+2)**2)/2;
+    narrativeRender(narrativeIndex,e,previous);
+    if(p<1)narrativeAnimation=requestAnimationFrame(frame);else narrativeAnimation=0;
+  };
+  narrativeAnimation=requestAnimationFrame(frame);
 }
 function applyPresentation(){
   document.body.classList.toggle('present',presentMode());
   if(narrativeRoot) narrativeRoot.dataset.present=presentMode()?'1':'0';
 }
+function narrativeJump(index){
+  updateNarrative(index);
+  const target=$$('.narrative-step',narrativeRoot)[narrativeIndex];
+  if(!target)return;
+  narrativeScrollLock=true;clearTimeout(narrativeScrollUnlock);
+  const distance=Math.abs(target.getBoundingClientRect().top);
+  target.scrollIntoView({behavior:narrativeReduced.matches?'auto':'smooth',block:'start'});
+  narrativeScrollUnlock=setTimeout(()=>{narrativeScrollLock=false},narrativeReduced.matches?40:Math.min(2400,Math.max(760,Math.round(distance*.85)+700)));
+}
 function presentationKeydown(e){
   if(!presentMode()||!narrativeRoot||narrativeRoot.hidden)return;
   if(e.target.closest('input,textarea,select')||e.altKey||e.ctrlKey||e.metaKey)return;
   if(e.key==='ArrowRight'||e.key==='ArrowDown'){
-    e.preventDefault();updateNarrative(Math.min(4,narrativeIndex+1));
-    $$('.narrative-step',narrativeRoot)[narrativeIndex]?.scrollIntoView({behavior:motion?.matches?'smooth':'auto',block:'start'});
+    e.preventDefault();narrativeJump(Math.min(4,narrativeIndex+1));
   }else if(e.key==='ArrowLeft'||e.key==='ArrowUp'){
-    e.preventDefault();updateNarrative(Math.max(0,narrativeIndex-1));
-    $$('.narrative-step',narrativeRoot)[narrativeIndex]?.scrollIntoView({behavior:motion?.matches?'smooth':'auto',block:'start'});
+    e.preventDefault();narrativeJump(Math.max(0,narrativeIndex-1));
   }
 }
 applyPresentation();
@@ -169,15 +212,14 @@ function openNarrative(requested=false){
     narrativeObserver?.disconnect();
     narrativeObserver=new IntersectionObserver(entries=>{
       const visible=entries.filter(e=>e.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
-      if(visible&&visible.intersectionRatio>=.5&&+visible.target.dataset.narrativeIndex!==narrativeIndex)updateNarrative(+visible.target.dataset.narrativeIndex);
+      if(!narrativeScrollLock&&visible&&visible.intersectionRatio>=.5&&+visible.target.dataset.narrativeIndex!==narrativeIndex)updateNarrative(+visible.target.dataset.narrativeIndex);
     },{root:null,rootMargin:'0px',threshold:[.5,.7]});
     steps.forEach(s=>narrativeObserver.observe(s));
   }else steps.forEach((s,i)=>s.addEventListener('focus',()=>updateNarrative(i)));
   $$('#narrative [data-narrative-step]').forEach(button=>button.onclick=()=>{
-    updateNarrative(+button.dataset.narrativeStep);
-    const target=steps[narrativeIndex];target?.scrollIntoView({behavior:motion?.matches?'smooth':'auto',block:'start'});
+    narrativeJump(+button.dataset.narrativeStep);
   });
-  narrativeResize=()=>narrativeRender();window.addEventListener('resize',narrativeResize,{passive:true});
+  narrativeResize=()=>narrativeRender(narrativeIndex,1,narrativeIndex);window.addEventListener('resize',narrativeResize,{passive:true});
 }
 $('#story').onclick=()=>{
   openNarrative(true);
@@ -186,7 +228,7 @@ $('#story').onclick=()=>{
 };
 function closeNarrative(){
   if(!narrativeRoot)return;
-  rememberNarrative();narrativeObserver?.disconnect();narrativeObserver=null;
+  rememberNarrative();cancelAnimationFrame(narrativeAnimation);narrativeAnimation=0;clearTimeout(narrativeScrollUnlock);narrativeScrollLock=false;narrativeObserver?.disconnect();narrativeObserver=null;
   if(narrativeResize){window.removeEventListener('resize',narrativeResize);narrativeResize=null}
   narrativeRoot.setAttribute('hidden','');narrativeRoot.setAttribute('aria-hidden','true');document.body.classList.remove('narrative-open');
 }
@@ -205,14 +247,14 @@ async function get(file) {
 }
 const colors = ['#008e86','#457ad2','#7953be','#df6356','#19acbf','#d38b2f','#b95183','#547699','#92588b','#338657','#62b974','#456e53','#a1a32a','#c17c59','#34677f','#b095cf','#929fa6'];
 const clusterColors = ['#018c81','#467ed2','#db913c','#8055b6','#b96a26','#348957','#68b87d','#16a8ba','#c64d80','#d95e4f','#b17755','#945284','#5374a4','#a18cca','#326984','#18839b','#e4ae4c','#9c9d28','#3e6d54','#915449','#718426','#3a9a9c','#415c8c','#95a6a4','#798b98','#576e7a'];
-const originColors = ['#3183b1','#d36740'];
-// 星图在深底上用较浅的邻近色。其余章节的浅底图表保留原色阶。
+// 深底上的类别与组织来源用浅色，连续变量另用下方的顺序色阶。
 const starTypes=['#68d2c8','#80b8eb','#b5a2e6','#f49078','#80d4ef','#e3b975','#d78eaa','#99b8cd','#ca9dc6','#76bda0','#bbd890','#70b4be','#d2c77a','#e8a687','#6db2c7','#b8a7dc','#a0aab9'];
 const starClusters=['#6cd6ce','#85b9ec','#efc383','#b8a1e7','#c59a6a','#7cc6a4','#b8d495','#77d4ed','#df8cac','#f18e78','#e9ad8b','#c88ac0','#8ab6d8','#b09fdb','#5bb7ca','#8cace3','#edce92','#c3c778','#81b8a4','#cd9b9b','#b8bf7a','#80cfbb','#939ecb','#bbc6cc','#a2b1bd','#8f99ae'];
 const starOrigins=['#80bddf','#efa47c'];
 const shortTypes = ['CD4 T','CD8 细胞毒 T','NK / 细胞毒 T 混合簇','Treg','B 谱系','巨噬细胞','炎症单核细胞','树突状细胞','肥大细胞','肿瘤上皮（工作注释）','AT2','AT1','气道上皮','间质细胞','内皮细胞','增殖状态','待复核'];
 const origins = ['正常','肿瘤'];
-const stops = [[227,239,237],[130,209,191],[29,169,154],[0,111,109],[12,53,77]];
+// 与图注色标共用五个色标点，透镜和原图仍按相同下标取色。
+const stops = [[54,78,112],[64,138,166],[72,188,178],[154,220,188],[255,226,156]];
 const ramp = Array.from({length:256},(_,i)=>{
   const t=i/255*4,k=Math.min(3,Math.floor(t));
   return 'rgb('+stops[k].map((n,j)=>Math.round(n+(stops[k+1][j]-n)*(t-k))).join(',')+')';
@@ -476,7 +518,7 @@ class Scatter {
     if(lens.width!==pixels||lens.height!==pixels)lens.width=lens.height=pixels;
     const c=lens.getContext('2d');
     c.setTransform(pixels/size,0,0,pixels/size,0,0);
-    c.fillStyle='#fff';c.fillRect(0,0,size,size);
+    c.fillStyle='#0a0e1a';c.fillRect(0,0,size,size);
     this.spots(c,d,mid-3*sx*d.x[i],mid-3*sy*d.y[i],3*sx,3*sy,size,size);
     // 同心双描边在最浅和最深色阶都可辨认，保留圆心的真实权重颜色。
     const r=Math.min(mid*.45,3*this.radius+2);
@@ -560,7 +602,7 @@ class Scatter {
       this.radius=1;
       drawStars(c,d,o.groups,o.palette,ratio,l,t,sx,sy,o.focus);
     }else{
-      c.fillStyle=stars?'#0a0e1a':'#fff';c.fillRect(0,0,w,h);
+      c.fillStyle='#0a0e1a';c.fillRect(0,0,w,h);
       if(o.space){this.radius=d.pitch*sx*.44;this.spots(c,d,l,t,sx,sy)}
       else this.scatter(c,d,l,t,sx,sy);
     }
@@ -620,7 +662,7 @@ class Scatter {
         }
         const key=pass?g:0;
         let sprite=sprites[key];
-        if(!sprite)sprite=sprites[key]=makeDot(pass?o.palette[g]:o.kind==='atlas'&&!o.values?'#283449':'#c5d1d7');
+        if(!sprite)sprite=sprites[key]=makeDot(pass?o.palette[g]:o.values?'#475469':'#283449');
         c.drawImage(sprite,Math.round(x*ratio-u),Math.round(y*ratio-u));
       }
     }
@@ -635,7 +677,7 @@ class Scatter {
     };
     if(this.o.tls){
       for(const i of d.region)circle(i,r*1.65+2.4,'#cf6415');
-      for(const i of d.region)circle(i,r*1.65,'#fff8eb');
+      for(const i of d.region)circle(i,r*1.65,'#261f21');
     }
     for(let i=0;i<d.n;i++)circle(i,r,ramp[this.o.groups[i]]);
   }
@@ -1026,7 +1068,7 @@ function decodeSpots(raw) {
 }
 // 弦图只在首次进入时下载，首页不加载通路数据和绘图逻辑。
 async function chordView(state){
-  const {showChord}=await import('./chord.js?v=21a');
+  const {showChord}=await import('./chord.js?v=21b');
   return ()=>showChord(state);
 }
 async function spaceView(state,seq) {
@@ -1065,17 +1107,18 @@ function showSpace(raw,projection,state){
   if(pending)geneChip='<p class="quiet">待复核细胞没有对应的空间权重。当前展示'+shortTypes[current]+'，可切换大类。</p>'+geneChip;
   scene.innerHTML=plotShell(picker+'<div class="actions">'+sw('TLS 候选区')+tool('save','下载空间图')+'</div>',
     `<div class="sideTitle"><h2>区域解读</h2><span class="badge amber">跨病理探索</span></div>
-    <div class="inside explore"><p class="overline">${dot('#cc6318')}B 谱系聚集区</p>
+    <div class="inside explore">
+    <div><p class="overline">${dot('#cc6318')}B 谱系聚集区</p>
     <h2>未成熟 TLS 候选</h2>
     <p>以肺腺癌为参考，探索独立肺鳞癌切片。按 B 谱系权重前 10% 的点，标出六邻接下最大的连通区域。切换细胞类型时，候选边界保持固定。</p>
-    <div class="summary"><div><strong>142</strong>区内 spot</div><div><strong>100</strong>检出 CD79A</div></div>
-    ${geneChip}<h3>${atlas.types[current]} · 平均权重</h3>
+    <div class="summary"><div><strong>142</strong>区内 spot</div><div><strong>100</strong>检出 CD79A</div></div></div>
+    <div>${geneChip}<h3>${atlas.types[current]} · 平均权重</h3>
     ${[true,false].map(inside=>{
       const a=w.filter((_,i)=>Boolean(d.tls[i])===inside),v=a.reduce((s,t)=>s+t,0)/a.length;
       return `<div class="avg"><span>${inside?'区内':'区外'}</span><span class="track"><i style="width:${100*v/max}%"></i></span><b>${v.toFixed(4)}</b></div>`;
     }).join('')}
     <p class="quiet">条长以全片该类的单点最大权重为上限。模型权重无法直接换算成细胞比例。</p>
-    <a class="link" target="_blank" rel="noopener" href="https://github.com/2427272221/fushiproj/blob/main/notes/13_tls_ilc.md">核对 TLS 证据 ${icon('external')}</a></div>`,'spatial');
+    <a class="link" target="_blank" rel="noopener" href="https://github.com/2427272221/fushiproj/blob/main/notes/13_tls_ilc.md">核对 TLS 证据 ${icon('external')}</a></div></div>`,'spatial');
   $('.pick select').onchange=e=>commitRoute({view:'space',cluster:null,type:+e.target.value,mode:'type',origin:null});
   $('.axes').remove();
   $('.caption').innerHTML=scaleKey('模型权重',max.toFixed(3))+'<span id="tlsKey"><i class="ring"></i> TLS 候选区</span>';
@@ -1123,12 +1166,12 @@ function showCompare(data,state){
     const a=d.normal[1],b=d.tumor[1],v=d.clr;
     const y0=46-a*1.38,y1=46-b*1.38;
     return `<a class="effectRow ${i===selected?'chosen':''}" href="${routeHref({view:'compare',type:d.type,cluster:d.type===state.type?state.cluster:null,mode:'type',origin:null})}" ${i===selected?'aria-current="true"':''}>
-      <strong>${shortTypes[d.type]}</strong>
+      <strong><i aria-hidden="true">0${i+1}</i>${shortTypes[d.type]}</strong>
       <span class="slope"><span>${a.toFixed(2)}</span>
         <svg viewBox="0 0 78 52" aria-hidden="true">
-          <path d="M6 46H72M6 5H72" stroke="#e3ecee" stroke-dasharray="3 4"/>
-          <path d="M6 ${y0}L72 ${y1}" stroke="#8199a6" stroke-width="2"/>
-          <circle cx="6" cy="${y0}" r="4" fill="#3183b1"/><circle cx="72" cy="${y1}" r="4" fill="#ce6139"/>
+          <path d="M6 46H72M6 5H72" stroke="var(--rule)" stroke-dasharray="3 4"/>
+          <path d="M6 ${y0}L72 ${y1}" stroke="currentColor" stroke-width="1.5"/>
+          <circle cx="6" cy="${y0}" r="4" fill="${starOrigins[0]}"/><circle cx="72" cy="${y1}" r="4" fill="${starOrigins[1]}"/>
         </svg><span>${b.toFixed(2)}</span>
       </span>
       <span class="delta ${v<0?'neg':''}"><span><i style="width:${Math.abs(v)/3.3*50}%"></i></span><b>${sign(v)}</b></span>
@@ -1137,14 +1180,14 @@ function showCompare(data,state){
   const r=data[selected];
   scene.innerHTML=`<div class="layout comparison">
     <section class="card effects">
-      <div class="toolbar"><h2>7 项稳健变化</h2><div class="keys">${dot(originColors[0])}正常 ${dot(originColors[1])}肿瘤</div></div>
+      <div class="toolbar"><h2>7 项稳健变化</h2><div class="keys">${dot(starOrigins[0])}正常 ${dot(starOrigins[1])}肿瘤</div></div>
       <div class="effectRow tableHead"><span>细胞大类</span><span>两侧中位数（%）</span><span>配对 ΔCLR</span><span>BH q</span></div>
       ${rows}
       <p class="quiet lineNote">连线表示 10 对样本两侧的比例中位数（统一纵轴 0–30%）。点击任一行查看配对差值。</p>
     </section>
     <aside class="card">
       <div class="sideTitle"><h2>配对差值</h2><span>肿瘤 − 正常</span></div>
-      <div class="inside detail">
+      <div class="inside detail" aria-live="polite">
         ${!r?`<h2>${pending?'待复核':atlas.types[state.type]}</h2>
         <p>${pending?'待复核细胞未纳入 16 个大类的配对比较。':'该大类未列入 7 项稳健变化。可在表中选择其他大类查看配对结果。'}</p>
         <a class="link" href="${routeHref({view:'atlas'})}">返回图谱 →</a>`:`
@@ -1171,36 +1214,27 @@ function showCompare(data,state){
 }
 // 20A · 仅桌面精细指针启用。换视图、离开窗口或更改系统偏好时立即撤掉临时状态。
 const motion=matchMedia('(min-width:801px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none)');
-let lit,magnet,pointerFrame=0,countFrame=0,transition;
+let magnet,pointerFrame=0,countFrame=0,transition;
 function clearPointer(){
   cancelAnimationFrame(pointerFrame);pointerFrame=0;
-  lit?.classList.remove('lit');
   magnet?.style.removeProperty('--pull-x');
   magnet?.style.removeProperty('--pull-y');
-  lit=magnet=null;
+  magnet=null;
 }
 function trackPointer(event){
   if(event.pointerType==='touch'||event.buttons){clearPointer();return}
-  const card=event.target.closest('.card,.method,#metrics');
   if(document.body.dataset.view==='atlas')return;
   const button=event.target.closest('.repo,#query button');
-  if(lit!==card||magnet!==button)clearPointer();
-  if(!card&&!button)return;
-  lit=card;magnet=button;
+  if(magnet!==button)clearPointer();
+  if(!button)return;
+  magnet=button;
   cancelAnimationFrame(pointerFrame);
   pointerFrame=requestAnimationFrame(()=>{
     pointerFrame=0;
-    const el=card||button,box=el.getBoundingClientRect();
+    const box=button.getBoundingClientRect();
     const x=event.clientX-box.left,y=event.clientY-box.top;
-    if(card){
-      if(Math.min(x,y,box.width-x,box.height-y)>175){card.classList.remove('lit');return}
-      card.style.setProperty('--lit-x',Math.round(x)+'px');
-      card.style.setProperty('--lit-y',Math.round(y)+'px');
-      card.classList.add('lit');
-    }else{
-      button.style.setProperty('--pull-x',((x/box.width-.5)*7).toFixed(1)+'px');
-      button.style.setProperty('--pull-y',((y/box.height-.5)*5).toFixed(1)+'px');
-    }
+    button.style.setProperty('--pull-x',((x/box.width-.5)*7).toFixed(1)+'px');
+    button.style.setProperty('--pull-y',((y/box.height-.5)*5).toFixed(1)+'px');
   });
 }
 function endCount(){
@@ -1231,7 +1265,6 @@ function stopEffects(){
   clearPointer();endCount();
   stopScramble?.();
   transition?.skipTransition();transition=null;
-  $('.pulse',scene)?.classList.remove('pulse');
 }
 function syncMotion(){
   stopEffects();
@@ -1295,10 +1328,6 @@ async function route(){
     // 只在新的一级视图启动，首屏先交给画布绘制，选簇和换基因不会反复滚数。
     if(newPage&&page!=='atlas'&&motion.matches)requestAnimationFrame(()=>{
       if(seq!==sequence||!motion.matches||document.hidden)return;
-      document.body.classList.add('textured');
-      const layout=$('.layout',scene);
-      layout?.classList.add('pulse');
-      layout?.addEventListener('animationend',()=>layout.classList.remove('pulse'),{once:true});
       countMetrics();
     });
     if(seq===sequence && !newPage && page==='compare' && innerWidth<=800) $('.comparison aside').scrollIntoView({block:'nearest'});
