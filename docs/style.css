@@ -283,6 +283,16 @@ form button{background:var(--teal);color:white;padding:7px 18px;border-radius:7p
   .scale em{width:56px}.legend .spark{width:14%}
   .lname{white-space:normal;line-height:1.5}
 }
+/* 20D · 320px 保护。宽度不足时让工具条和文字收缩，不生成横向滚动条。 */
+@media(max-width:320px){
+  .mast,.intro,.toolbar,.caption,.query,.actions,.segment,.pick,.keys,.geneTitle{min-width:0}
+  .toolbar,.caption{gap:6px}
+  .segment{max-width:100%}
+  .segment button{padding-inline:5px}
+  .actions{gap:5px}
+  .actions .switch{font-size:11px}
+  .caption>*{min-width:0}
+}
 @media(max-width:490px){
   .genes .toolbar .hits{white-space:normal}
   .genes .toolbar{flex-wrap:wrap}
@@ -309,6 +319,21 @@ body{
     radial-gradient(ellipse 40% 370px at 86% 98%,#efc6982b,transparent 91%),
     #f4f8f8
 }
+/* 20D · 答辩模式。主叙事保留舞台，其余控件退到背景，字号在不改变数据布局的情况下放大。 */
+body.present{font-size:16px}
+body.present header,body.present footer,body.present .skip,body.present #note,
+body.present .external,body.present .zoom,body.present .hint,body.present .tag,
+body.present .narrative-direct,body.present .narrative-boundary{display:none!important}
+body.present.narrative-open main{display:none}
+body.present .narrative-stage{height:100svh;min-height:600px;padding:clamp(28px,5vw,72px) 5% 34px}
+body.present .narrative-head{left:5%;right:5%;top:clamp(28px,5vw,72px)}
+body.present .narrative-head h1{font-size:clamp(34px,4.4vw,64px)}
+body.present .narrative-canvas-wrap{left:5%;width:46%;top:21%}
+body.present .narrative-step{width:min(41%,680px);margin-right:5%;padding-top:18svh;padding-bottom:12svh}
+body.present .narrative-step h2{font-size:clamp(30px,3.1vw,48px)}
+body.present .narrative-step>p:not(.narrative-overline):not(.narrative-source){font-size:clamp(17px,1.55vw,22px)}
+.present-hint{display:none;color:var(--muted);font-size:13px;letter-spacing:.04em;white-space:nowrap}
+body.present .present-hint{display:block}
 header{background:#ffffffed;border-color:#cddfdf}
 .repo,form button{
   background:linear-gradient(114deg,#007971,#00685f 70%,#005e5b);
@@ -484,4 +509,59 @@ header{background:#ffffffed;border-color:#cddfdf}
 @media(max-width:390px){
   .narrative-head h1{font-size:22px}.narrative-progress button{width:17px;height:17px}.narrative-progress button:after{inset:4px}.narrative-canvas-wrap{top:86px;height:39svh;min-height:190px}.narrative-step{padding-top:42svh}.narrative-step h2{font-size:22px}.narrative-step>p:not(.narrative-overline):not(.narrative-source){font-size:14px}.narrative-card:not(.metrics-card){grid-template-columns:repeat(3,auto);row-gap:4px}.narrative-card b{font-size:21px}.narrative-card span{font-size:10px}.metrics-card{grid-template-columns:1fr 1fr 1fr}.metrics-card b{font-size:16px}.narrative-proof-grid{grid-template-columns:1fr}.narrative-proof-grid div+div{border-top:1px solid #dbe8e7;padding-top:8px}.narrative-boundary{padding-right:0;bottom:12px}.narrative-direct{bottom:56px}
 }
-@media(prefers-reduced-motion:reduce){.narrative-progress button:after{transition:none}.narrative-finish{box-shadow:none}}
+@media(prefers-reduced-motion:reduce){
+  .narrative-progress button:after{transition:none}
+  .narrative-finish{box-shadow:none}
+  /* 20D · 解码标记由脚本读取，CSS 同时清掉可能残留的动画和过渡。 */
+  [data-decode="signature"]{animation:none!important;transition:none!important}
+}
+
+/* 联动信息与原图同时可见。选中行和颜色之外还使用 aria-current 标记。 */
+.bars a.chosen{box-shadow:inset 3px 0 var(--teal);background:#e8f7f4;color:#00675e;font-weight:650}
+.linked-rate{margin-top:14px;padding:10px 12px;background:var(--pale);border-radius:9px;overflow-wrap:anywhere}
+.linked-rate .link{margin:0 0 4px;white-space:normal}
+.linked-rate .quiet{margin:0}
+.linked-rate,.sync-link,.reset-gene{font-size:13px}
+.sync-link,.clear{flex:none;white-space:nowrap}
+.reset-gene{max-width:100%;overflow-wrap:anywhere}
+.geneTitle h2,.narrative-source{overflow-wrap:anywhere}
+.genes .toolbar,.genes .actions,.caption{flex-wrap:wrap}
+.genes .actions{min-width:0}
+.genes .toolbar .actions .hits{max-width:none;gap:4px}
+.narrative-stage{pointer-events:none}
+.narrative-step{pointer-events:none}
+.narrative-step>*{pointer-events:auto}
+.narrative-steps{position:relative;margin-top:-100svh}
+.narrative-step{width:min(33%,520px)}
+@media(max-width:1050px){
+  .narrative-card:not(.metrics-card){grid-template-columns:repeat(3,auto)}
+  .metrics-card b{font-size:16px}
+  body.present .present-hint{display:none}
+}
+@media(max-width:800px){
+  body.present .narrative-stage{min-height:0;padding:14px}
+  body.present .narrative-head{top:14px;left:14px;right:14px}
+  body.present .narrative-head h1{font-size:clamp(20px,5.6vw,27px)}
+  .narrative-head{flex-wrap:wrap;row-gap:5px}
+  .narrative-head h1{font-size:clamp(19px,5.5vw,25px)}
+  .narrative-head>div:first-child{min-width:0}
+  .narrative-kicker{letter-spacing:.08em}
+  .narrative-progress{gap:3px}
+  .narrative-canvas-wrap,body.present .narrative-canvas-wrap{left:14px;top:85px;width:calc(100% - 28px);height:calc(44svh - 85px);min-height:132px}
+  .narrative-step,body.present .narrative-step{width:calc(100% - 28px);margin:0 14px;padding:46svh 0 6svh}
+  .narrative-step h2,body.present .narrative-step h2{font-size:clamp(19px,5.5vw,26px)}
+  body.present .narrative-step>p:not(.narrative-overline):not(.narrative-source){font-size:clamp(14px,3.9vw,18px)}
+  .narrative-card,.narrative-proof-grid{margin:10px 0;padding:10px}
+  .narrative-source{margin-top:8px!important}
+  .narrative-boundary{display:none}
+  .narrative-direct{bottom:auto;top:60px;z-index:4}
+  .narrative-stage{z-index:3;height:45svh;min-height:0;background:#f5faf9}
+  body.present .narrative-stage{height:45svh}
+  .narrative-steps{margin-top:-45svh}
+  .narrative-step{scroll-margin-top:0}
+}
+@media(max-width:490px){
+  .genes .toolbar .actions{flex:1 1 100%;justify-content:space-between}
+  .genes .toolbar .hits{flex:1;justify-content:flex-start}
+  .sync-link,.reset-gene{font-size:12px}
+}

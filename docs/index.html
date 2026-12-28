@@ -8,17 +8,25 @@
   <meta name="author" content="pub.kk">
   <title>肺腺癌图谱 · LUAD Atlas</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="preload" href="data/atlas.json" as="fetch" crossorigin fetchpriority="high">
-  <link rel="preload" href="data/cells.bin" as="fetch" crossorigin fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=20b2">
-  <script defer src="app.js?v=20b2"></script>
+  <script>
+    // 在样式和主脚本就绪之前开始读取两份首绘数据。解析和网络等待与页面准备重叠。
+    const atlasStart=Promise.all(['atlas.json','cells.bin'].map(async file=>{
+      const response=await fetch('data/'+file,{priority:'high'});
+      if(!response.ok)throw Error('资源加载失败 '+response.status);
+      return file.endsWith('.json')?response.json():response.arrayBuffer();
+    }));
+    // 主脚本稍后接管原 Promise，网络错误由视图统一提供重试入口。
+    atlasStart.catch(()=>{});
+  </script>
+  <link rel="stylesheet" href="style.css?v=20d1">
+  <script defer fetchpriority="high" src="app.js?v=20d1"></script>
 </head>
 <body>
   <section id="narrative" hidden aria-label="滚动叙事证据链">
     <div class="narrative-stage" aria-live="polite">
       <div class="narrative-head">
         <div>
-          <div class="narrative-kicker">20B · ROLLING EVIDENCE</div>
+          <div class="narrative-kicker">20D · LINKED EVIDENCE</div>
           <h1>从全景到三方同向</h1>
         </div>
         <div class="narrative-progress" role="group" aria-label="叙事幕进度">
@@ -29,6 +37,7 @@
           <button type="button" data-narrative-step="4" aria-label="第 5 幕"></button>
           <span><b id="narrative-count">1</b> / 5</span>
         </div>
+        <span class="present-hint" aria-hidden="true">← → 方向键逐幕推进</span>
       </div>
       <div class="narrative-canvas-wrap">
         <canvas id="narrative-canvas" aria-label="滚动叙事 UMAP 舞台"></canvas>
@@ -88,7 +97,7 @@
       <nav aria-label="图谱视图">
         <a href="#atlas" data-page="atlas"><i data-icon="cells"></i>UMAP 图谱</a>
         <a href="#compare" data-page="compare"><i data-icon="compare"></i>组成对比</a>
-        <a href="#gene/FOXP3" data-page="gene"><i data-icon="gene"></i>基因查询</a>
+        <a href="#gene" data-page="gene"><i data-icon="gene"></i>基因查询</a>
         <a href="#space" data-page="space"><i data-icon="space"></i>空间视图</a>
       </nav>
       <div class="external">
@@ -133,7 +142,7 @@
       <div class="sig-body">
         <div class="sig-copy">
           <div class="sig-source">GSE131907　/　scRNA-seq</div>
-          <h2 id="sig-title" aria-label="肺腺癌单细胞图谱">肺腺癌<span aria-hidden="true">单细胞图谱</span></h2>
+          <h2 id="sig-title" aria-label="肺腺癌单细胞图谱">肺腺癌<span aria-hidden="true" data-decode="signature">单细胞图谱</span></h2>
           <p>96,699 个细胞　·　26 个簇　·　16 大类</p>
         </div>
         <div id="sig-field" aria-hidden="true">
@@ -150,7 +159,7 @@
   <script>
     // 在首绘前判定，直达和复访不闪幕。即使主脚本或数据尚在路上，也能跳过。
     (function (box) {
-      const key='fushiproj.signature.20c';
+      const key='fushiproj.signature.20d';
       try {
         if (!box.showModal || localStorage.getItem(key)) return;
         localStorage.setItem(key,'1');

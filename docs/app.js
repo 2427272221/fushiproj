@@ -2,7 +2,8 @@
 // 页面只从同源静态目录读取数据。切换视图会销毁旧画布，并屏蔽迟到的异步结果。
 const $ = (q, root = document) => root.querySelector(q);
 const $$ = (q, root = document) => [...root.querySelectorAll(q)];
-const fmt = n => n.toLocaleString('en-US');
+// 页面中的计数都是非负整数。千位分组只处理十进制数字，避免首帧初始化区域格式库。
+const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');
 const pct = (a,b) => (a*100/b).toFixed(2)+'%';
 const sign = n => (n>0?'+':'') + n.toFixed(2).replace('-','−');
 const safe = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -32,12 +33,67 @@ $('#close').onclick=()=>$('#guide').close();
 $('#guide').onclick=e=>{if(e.target===$('#guide')) $('#guide').close()};
 const scene = $('#scene'), note = $('#note');
 $('.skip').onclick=e=>{e.preventDefault();$('#content').focus()};
-const firstRoute=location.hash.slice(1).split('/')[0];
+// 20D 统一用 query 表达可分享状态，同时继续解析 20B 的 hash 链接。
 const mobile=()=>matchMedia('(max-width: 800px)').matches;
+const pages=['atlas','gene','compare','space'];
+const presentMode=()=>new URLSearchParams(location.search).get('present')==='1';
+const indexIn=(s,n)=>/^\d+$/.test(s)&&+s<n?+s:null;
+function readRouteState(url=location){
+  const q=new URLSearchParams(url.search),[key,raw='']=url.hash.slice(1).split('/');
+  const view=pages.includes(key)?key:pages.includes(q.get('view'))?q.get('view'):'atlas';
+  let gene=q.get('gene')||'',cluster=indexIn(q.get('cluster'),26),type=indexIn(q.get('type'),17);
+  let mode=['cluster','origin'].includes(q.get('mode'))?q.get('mode'):'type';
+  let origin=indexIn(q.get('origin'),2);
+  // 链接显式指定的旧参数优先。普通导航则沿用已选的基因和簇。
+  if(key==='gene'&&raw){
+    try{gene=decodeURIComponent(raw)}catch{gene=raw}
+  }
+  if(key==='atlas'&&/^c\d+$/.test(raw)){cluster=indexIn(raw.slice(1),26);type=null;mode='cluster'}
+  if((key==='atlas'&&/^t\d+$/.test(raw))||(['compare','space'].includes(key)&&/^\d+$/.test(raw))){
+    type=indexIn(raw.replace(/^t/,''),16);cluster=null;mode='type';
+  }
+  if(view==='gene'&&!gene)gene='FOXP3';
+  return {view,gene,cluster,type,mode,origin};
+}
+function linkedState(state){
+  if(state.cluster!=null&&atlas){
+    const type=atlas.clusters[state.cluster].type;
+    return {...state,type:type<0?null:type,origin:null};
+  }
+  return state;
+}
+function routeHref(next={}){
+  const state=linkedState({...readRouteState(),...next});
+  const q=new URLSearchParams();q.set('view',state.view);
+  if(state.gene||state.view==='gene')q.set('gene',state.gene||'FOXP3');
+  for(const key of ['cluster','type'])if(state[key]!=null)q.set(key,state[key]);
+  if(state.mode!=='type')q.set('mode',state.mode);
+  if(state.mode==='origin'&&state.origin!=null)q.set('origin',state.origin);
+  return '?'+q.toString();
+}
+function syncNav(){
+  for(const a of $$('nav [data-page],a.brand'))a.setAttribute('href',routeHref({view:a.dataset.page||'atlas'}));
+}
+function commitRoute(next={},reroute=true){
+  const href=routeHref(next);
+  if(href!==location.search+location.hash)history.pushState({},'',href);
+  if(reroute)route();else{lastRoute=location.href;syncNav()}
+}
+function installRouteLinks(){
+  document.addEventListener('click',e=>{
+    if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+    const a=e.target.closest('a[href]');
+    if(!a||a.target||a.hasAttribute('download'))return;
+    const url=new URL(a.href,location.href);
+    if(url.origin!==location.origin||url.pathname!==location.pathname)return;
+    if(!url.searchParams.has('view')&&!pages.includes(url.hash.slice(1).split('/')[0]))return;
+    e.preventDefault();commitRoute(readRouteState(url));
+  });
+}
 const narrativeRoot=$('#narrative'),narrativeCanvas=$('#narrative-canvas');
 const narrativeKey='fushiproj.narrative.20b';
 let narrativeIndex=0,narrativeObserver,narrativeResize;
-const isDirectEntry=()=>Boolean(location.search||location.hash);
+const isDirectEntry=()=>Boolean((location.search||location.hash)&&!presentMode());
 function narrativeWasSeen(){try{return localStorage.getItem(narrativeKey)==='1'}catch{return false}}
 function rememberNarrative(){try{localStorage.setItem(narrativeKey,'1')}catch{/* 无持久存储时仍允许本次浏览继续。 */}}
 function narrativeLabels(index){
@@ -85,8 +141,25 @@ function updateNarrative(index){
   $$('.narrative-step',narrativeRoot).forEach((s,i)=>s.classList.toggle('is-active',i===narrativeIndex));
   narrativeRender();
 }
+function applyPresentation(){
+  document.body.classList.toggle('present',presentMode());
+  if(narrativeRoot) narrativeRoot.dataset.present=presentMode()?'1':'0';
+}
+function presentationKeydown(e){
+  if(!presentMode()||!narrativeRoot||narrativeRoot.hidden)return;
+  if(e.target.closest('input,textarea,select')||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.key==='ArrowRight'||e.key==='ArrowDown'){
+    e.preventDefault();updateNarrative(Math.min(4,narrativeIndex+1));
+    $$('.narrative-step',narrativeRoot)[narrativeIndex]?.scrollIntoView({behavior:motion?.matches?'smooth':'auto',block:'start'});
+  }else if(e.key==='ArrowLeft'||e.key==='ArrowUp'){
+    e.preventDefault();updateNarrative(Math.max(0,narrativeIndex-1));
+    $$('.narrative-step',narrativeRoot)[narrativeIndex]?.scrollIntoView({behavior:motion?.matches?'smooth':'auto',block:'start'});
+  }
+}
+applyPresentation();
+window.addEventListener('keydown',presentationKeydown);
 function openNarrative(){
-  if(!narrativeRoot||isDirectEntry()||narrativeWasSeen())return;
+  if(!narrativeRoot||!narrativeRoot.hidden||isDirectEntry()||(!presentMode()&&narrativeWasSeen()))return;
   narrativeRoot.removeAttribute('hidden');narrativeRoot.setAttribute('aria-hidden','false');
   document.body.classList.add('narrative-open');
   updateNarrative(0);
@@ -95,12 +168,13 @@ function openNarrative(){
     narrativeObserver?.disconnect();
     narrativeObserver=new IntersectionObserver(entries=>{
       const visible=entries.filter(e=>e.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
-      if(visible)updateNarrative(+visible.target.dataset.narrativeIndex);
-    },{root:null,rootMargin:'-28% 0px -48% 0px',threshold:[.18,.45,.7]});
+      if(visible&&visible.intersectionRatio>=.5&&+visible.target.dataset.narrativeIndex!==narrativeIndex)updateNarrative(+visible.target.dataset.narrativeIndex);
+    },{root:null,rootMargin:'0px',threshold:[.5,.7]});
     steps.forEach(s=>narrativeObserver.observe(s));
   }else steps.forEach((s,i)=>s.addEventListener('focus',()=>updateNarrative(i)));
   $$('#narrative [data-narrative-step]').forEach(button=>button.onclick=()=>{
-    const target=steps[+button.dataset.narrativeStep];target?.scrollIntoView({behavior:motion?.matches?'smooth':'auto',block:'start'});
+    updateNarrative(+button.dataset.narrativeStep);
+    const target=steps[narrativeIndex];target?.scrollIntoView({behavior:motion?.matches?'smooth':'auto',block:'start'});
   });
   narrativeResize=()=>narrativeRender();window.addEventListener('resize',narrativeResize,{passive:true});
 }
@@ -110,8 +184,7 @@ function closeNarrative(){
   if(narrativeResize){window.removeEventListener('resize',narrativeResize);narrativeResize=null}
   narrativeRoot.setAttribute('hidden','');narrativeRoot.setAttribute('aria-hidden','true');document.body.classList.remove('narrative-open');
 }
-// 直达入口和末幕按钮沿用 query 路由，先记录已看过状态再交给浏览器导航。
-narrativeRoot?.addEventListener('click',e=>{if(e.target.closest('a[href^="?view="]'))rememberNarrative()});
+// 叙事结束时由路由统一关闭舞台，退出答辩模式后恢复探索器导航。
 const cache = new Map();
 async function get(file) {
   if(!cache.has(file)) {
@@ -136,7 +209,7 @@ const ramp = Array.from({length:256},(_,i)=>{
 });
 const scaleKey = (title,max,low='0')=>`<div class="scale"><span>${title}</span><div><small>${low}</small><em></em><small>${max}</small></div></div>`;
 let atlas, cells, graph, sequence=0;
-const initial = Promise.all([get('atlas.json'),get('cells.bin')]).then(([a,raw])=>{
+const initial = atlasStart.then(([a,raw])=>{
   const n=a.n;
   if(raw.byteLength!==5*n) throw Error('细胞分片长度异常');
   const xy=new Uint16Array(raw,0,2*n),flag=new Uint8Array(raw,4*n);
@@ -149,8 +222,11 @@ const initial = Promise.all([get('atlas.json'),get('cells.bin')]).then(([a,raw])
     x[i]=xy[i]/65535;y[i]=1-xy[n+i]/65535;
   }
   const aspect=a.span[0]/a.span[1];
+  // 图例只需 26 个簇的已知总数，切换时不再扫描全体细胞。
+  const counts={cluster:a.clusters.map(c=>c.n),type:shortTypes.map(()=>0),origin:[n-a.tumor,a.tumor]};
+  for(const {type:t,n:size} of a.clusters)counts.type[t<0?16:t]+=size;
   atlas=a;
-  cells={n,cluster,type,origin,aspect,x,y};
+  cells={n,cluster,type,origin,aspect,x,y,counts};
 });
 function heading(title,source,items) {
   document.title=title+' · 肺腺癌图谱';
@@ -248,7 +324,10 @@ class Scatter {
     this.w=w;this.h=h;
     this.ratio=Math.min(devicePixelRatio||1,2);
     this.el.width=Math.round(w*this.ratio);this.el.height=Math.round(h*this.ratio);
-    this.reset();
+    // 尺寸已确定时直接绘制首帧，交互与后续 resize 仍合并到下一帧。
+    if(!this.first&&this.o.kind==='atlas'&&sequence===1){
+      this.z=1;this.dx=this.dy=0;this.draw();
+    }else this.reset();
   }
   reset(){this.z=1;this.dx=0;this.dy=0;this.schedule()}
   schedule(){
@@ -349,8 +428,9 @@ class Scatter {
       performance.mark('atlas-'+o.kind+'-drawn');
       this.el.dataset.drawn='true';
       // 用下一帧记录导航开始至首次画布绘制完成的耗时，供现场核验。仅本地显示。
-      if(sequence===1 && o.kind==='atlas' && !isDirectEntry() && (!firstRoute||firstRoute==='atlas')){
+      if(o.kind==='atlas'&&!isDirectEntry()&&(sequence===1||presentMode())){
         requestAnimationFrame(()=>{
+          if(this!==graph)return;
           const timing=$('#timing');
           timing.textContent='本次首屏 UMAP 绘制耗时 '+(performance.now()/1000).toFixed(2)+' 秒（本机测量，含网络加载）。';
           timing.hidden=false;
@@ -395,7 +475,11 @@ class Scatter {
         const x=l+sx*d.x[i],y=t+sy*d.y[i];
         if(x< -8||x>w+8||y< -8||y>h+8)continue;
         const g=o.groups[i];
-        if(active && Boolean(pass)!==(o.values?g>0:g===selected))continue;
+        // 表达图最后绘制选中范围内的阳性点，避免零值点覆盖稀有信号。
+        if(active){
+          const highlight=o.values?g>0&&(selected==null||o.focusGroups[i]===selected):g===selected;
+          if(Boolean(pass)!==highlight)continue;
+        }
         const key=pass?g:0;
         let sprite=sprites[key];
         if(!sprite)sprite=sprites[key]=makeDot(pass?o.palette[g]:'#c5d1d7');
@@ -491,7 +575,14 @@ function anchors(mode) {
     return [[med(xs[i]),med(ys[i]),mode==='type'?names[i]:String(i),mode==='type'?type:i]];
   });
 }
-function atlasView(param) {
+const anchorSets={};
+const anchorsCached=key=>anchorSets[key]??(anchorSets[key]=anchors(key));
+async function atlasView(state,seq) {
+  const projection=state.gene?await loadGeneProjection(state.gene,seq):null;
+  if(seq!==sequence)return;
+  return ()=>showAtlas(state,projection);
+}
+function showAtlas(state,geneProjection) {
   heading('单细胞图谱','GSE131907　/　scRNA-seq',[['细胞','96,699'],['细胞簇','26'],['细胞大类','16']]);
   const choices=['细胞大类','细胞簇','组织来源'];
   scene.innerHTML=plotShell(`<div class="segment" role="group" aria-label="着色方式">${choices.map(v=>`<button>${v}</button>`).join('')}</div>
@@ -499,69 +590,92 @@ function atlasView(param) {
   note.innerHTML=icon('info')+'<span>簇 23–25 共 104 个细胞待复核，不计入 16 大类。带 * 的肿瘤上皮为工作注释，尚未验证恶性身份。</span>';
   const side=$('.panel'),toggle=$('.switch input');
   const opts={kind:'atlas',tip:tipCell,desc:'单细胞 UMAP',click:i=>selectCluster(cells.cluster[i],true)};
+  if(geneProjection?.values){
+    const {symbol,single,expr,stats,values}=geneProjection;
+    const means=Array(atlas.clusters.length);
+    stats.forEach(r=>means[r.i]=r.mean);
+    opts.values=values;opts.groups=values;opts.palette=ramp;
+    opts.tip=i=>tipCell(i,'<br>'+safe(symbol)+(single?' · 表达量 ':' · 簇均值 ')+(single?expr[i]/4096:means[cells.cluster[i]]).toFixed(3));
+    note.innerHTML=icon('info')+'<span>'+safe(symbol)+(single?' · 逐细胞表达，色阶上限为阳性细胞 P99。':' · 按簇均值着色，同簇各点共享一个均值，无法区分单个细胞的表达。')+'灰色表示未检出或未选中。单位为 log1p（每万 UMI）。</span>';
+  }else if(geneProjection){
+    note.innerHTML=icon('info')+'<span>未找到基因 '+safe(state.gene)+'，显示原图。</span>';
+  }
   const keys=['type','cluster','origin'], palettes=[colors,clusterColors,originColors];
   let mode,focus=null,selected=null;
   function applyFocus(){
     opts.focus=selected??focus;
-    opts.groups=selected!=null?cells.cluster:cells[mode];
-    opts.palette=selected!=null?clusterColors:palettes[keys.indexOf(mode)];
+    opts.focusGroups=selected!=null?cells.cluster:cells[mode];
+    if(!opts.values){opts.groups=selected!=null?cells.cluster:cells[mode];opts.palette=selected!=null?clusterColors:palettes[keys.indexOf(mode)];}
     opts.labels=toggle.checked?anchorsCached(selected!=null?'cluster':mode):null;
-    opts.desc='UMAP · '+(selected!=null?cName(selected):choices[keys.indexOf(mode)]+(focus==null?'':' · '+(mode==='type'?shortTypes:origins)[focus]));
-    graph?.schedule();
+    const label=selected!=null?cName(selected):focus==null?'':(mode==='type'?shortTypes:origins)[focus];
+    opts.desc='UMAP · '+(opts.values?geneProjection.symbol+(geneProjection.single?' · 表达量':' · 簇均值')+' · ':'')+(label||choices[keys.indexOf(mode)]);
+    if(graph){
+      graph.el.setAttribute('aria-label',opts.desc+'。方向键平移，加减号缩放，0 复位。');
+      graph.schedule();
+    }
     $$('.legend button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===focus)));
-    $('.caption').innerHTML=(focus!=null||selected!=null)?
-      `<button class="link clear">${icon('close')}取消高亮</button><b>${safe(selected!=null?cName(selected):(mode==='type'?shortTypes:origins)[focus])}</b>`:
-      hint('拖动平移　·　滚轮缩放　·　点击细胞查看簇标记','双指缩放 · 轻点细胞查看簇标记')+'<span class="tag">UMAP · Harmony</span>';
-    if($('.clear')) $('.clear').onclick=()=>{focus=selected=null;legend();applyFocus()};
+    $('.caption').innerHTML=(label?
+      '<button class="link clear">'+icon('close')+'取消高亮</button><b>'+safe(label)+'</b>':
+      hint('拖动平移　·　滚轮缩放　·　点击细胞查看簇标记','双指缩放 · 轻点细胞查看簇标记'))+
+      (state.gene?'<a class="link reset-gene" href="'+routeHref({gene:''})+'" aria-label="清除基因着色">'+safe(state.gene)+icon('close')+'</a>':label?'':'<span class="tag">UMAP · Harmony</span>');
+    if($('.clear'))$('.clear').onclick=clearSelection;
   }
-  const anchorSets={};
-  const anchorsCached=key=>anchorSets[key]??(anchorSets[key]=anchors(key));
-  function selectCluster(c,fromMap){
+  function clearSelection(){
+    focus=selected=null;
+    commitRoute({view:'atlas',cluster:null,type:null,origin:null},false);
+    legend();applyFocus();
+  }
+  function selectCluster(c,fromMap,restore=false){
     focus=null;selected=c;
     const info=atlas.clusters[c],type=info.type;
+    if(!restore)commitRoute({view:'atlas',cluster:c,origin:null},false);
+    const r=geneProjection?.stats.find(row=>row.i===c);
+    const rate=r?'<p class="linked-rate"><a class="link" href="'+routeHref({view:'gene'})+'">'+safe(geneProjection.symbol)+' · 簇内检出率 '+pct(r.n,info.n)+' →</a>'+fmt(r.n)+' / '+fmt(info.n)+' 个细胞</p>':'';
     side.innerHTML=`<div class="sideTitle"><button class="link" id="return">${icon('back')}返回图例</button><span>Leiden ${c}</span></div>
       <div class="inside"><p class="overline">${dot(clusterColors[c])}簇 ${c}　/　${type<0?'待复核':atlas.types[type]}</p>
         <h2>${info.label}</h2>
         <div class="summary"><div><strong>${fmt(info.n)}</strong>细胞数</div><div><strong>${pct(info.n,atlas.n)}</strong>全图占比</div></div>
-        <h3>Top 标记基因</h3>
-        <div class="markers">${info.markers.map((gene,i)=>`<a href="#gene/${encodeURIComponent(gene)}"><small>${i+1}</small>${safe(gene)}${icon('external')}</a>`).join('')}</div>
+        ${rate}<h3>Top 标记基因</h3>
+        <div class="markers">${info.markers.map((gene,i)=>`<a href="${routeHref({view:'gene',gene,cluster:c,type})}"><small>${i+1}</small>${safe(gene)}${icon('external')}</a>`).join('')}</div>
         <p class="quiet">按簇内与其余细胞的差异分析排序。点选基因可查看检出率和表达。</p>
       </div>`;
-    $('#return').onclick=()=>{selected=null;legend();applyFocus()};
+    $('#return').onclick=clearSelection;
     applyFocus();
-    if(matchMedia('(max-width: 800px)').matches && (fromMap||side.getBoundingClientRect().top<0))
+    if(!restore&&mobile()&&(fromMap||side.getBoundingClientRect().top<0))
       side.scrollIntoView({block:'nearest'});
   }
   function legend(){
     const k=keys.indexOf(mode);
     const labels=[shortTypes,atlas.clusters.map((d,i)=>i+' · '+d.label),origins][k];
-    const counts=labels.map(()=>0);
-    const groups=cells[mode];
-    for(let i=0;i<groups.length;i++)counts[groups[i]]++;
+    const counts=cells.counts[mode];
     const max=Math.max(...counts);
     side.innerHTML=`<div class="sideTitle"><h2>${choices[k]}</h2><span>细胞数</span></div>
       <div class="legend ${mode}">${labels.map((v,i)=>`<button aria-pressed="${i===focus}" title="${mode==='cluster'?'查看簇标记':'点击高亮'} · ${v} · ${pct(counts[i],cells.n)}">
         ${dot(palettes[k][i])}<span class="lname">${v}</span><span class="spark"><span style="background:${palettes[k][i]};width:${counts[i]/max*100}%"></span></span><span class="count">${fmt(counts[i])}</span>
       </button>`).join('')}</div>
-      ${mode==='origin'?'<div class="inside"><h3>组织来源</h3><p class="quiet">肿瘤包含手术及活检组织，正常为远端正常肺。图中显示全队列回收细胞数，配对比较仅使用 10 对手术样本。</p><a class="link" href="#compare">查看配对组成 →</a></div>':''}`;
+      ${mode==='origin'?'<div class="inside"><h3>组织来源</h3><p class="quiet">肿瘤包含手术及活检组织，正常为远端正常肺。图中显示全队列回收细胞数，配对比较仅使用 10 对手术样本。</p><a class="link" href="'+routeHref({view:'compare'})+'">查看配对组成 →</a></div>':''}`;
     $$('.legend button').forEach((b,i)=>{
       b.onclick=()=>{
         if(mode==='cluster'){selectCluster(i,false);return}
-        focus=focus===i?null:i;applyFocus();
+        focus=focus===i?null:i;selected=null;
+        commitRoute({view:'atlas',type:mode==='type'?focus:null,origin:mode==='origin'?focus:null,cluster:null},false);
+        applyFocus();
       };
     });
   }
-  function change(k){
+  function change(k,restore=false){
     mode=keys[k];selected=focus=null;
     $$('.segment button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===k)));
     toggle.closest('label').hidden=k===2;
+    if(restore){
+      if(state.cluster!=null){selectCluster(state.cluster,false,true);return}
+      focus=mode==='origin'?state.origin:mode==='type'?state.type:null;
+    }else commitRoute({view:'atlas',mode,cluster:null,type:null,origin:null},false);
     legend();applyFocus();
   }
   $$('.segment button').forEach((b,i)=>b.onclick=()=>change(i));
   toggle.onchange=applyFocus;
-  change(0);
-  if(/^c\d+$/.test(param)&&+param.slice(1)<26) selectCluster(+param.slice(1),false);
-  if(/^t\d+$/.test(param)&&+param.slice(1)<16){focus=+param.slice(1);applyFocus()}
+  change(keys.indexOf(state.mode),true);
   graph=new Scatter(cells,opts);
 }
 function decodeGene(buf) {
@@ -590,7 +704,7 @@ function geneStats(buf,idx,g){
   return atlas.clusters.map((c,i)=>({i,n:hits[offset+i],fraction:hits[offset+i]/c.n,mean:mean[offset+i]}))
     .sort((a,b)=>b.fraction-a.fraction||b.mean-a.mean);
 }
-const geneLink=s=>'#gene/'+encodeURIComponent(s);
+const geneLink=s=>routeHref({view:'gene',gene:s});
 function searchBar(g,symbol) {
   return `<div class="query"><form id="query" role="search">${icon('search')}
     <input id="symbol" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="输入基因名" aria-label="输入基因名" value="${safe(symbol)}" role="combobox" aria-autocomplete="list" aria-controls="matches" aria-expanded="false">
@@ -630,63 +744,102 @@ function setupSearch(g,upper) {
     if(active>=0&&!list.hidden){$$('a',list)[active].click();return}
     const idx=upper.indexOf(input.value.trim().toUpperCase());
     if(idx<0){input.focus();suggest();return}
-    input.value=g.symbols[idx];location.hash=geneLink(input.value);hide();input.blur();
+    input.value=g.symbols[idx];commitRoute({view:'gene',gene:input.value});hide();input.blur();
   };
 }
 
-function bars(stats,full) {
+function bars(stats,full,selectedCluster=null) {
   return `<div class="barHead"><span>簇${full?'与注释':''}</span><span>检出率</span><span>均值</span></div>
-    <div class="bars">${stats.map(r=>`<a href="#atlas/c${r.i}" title="${cName(r.i)} · 检出 ${fmt(r.n)} / ${fmt(atlas.clusters[r.i].n)}" aria-label="${cName(r.i)}，检出率 ${pct(r.n,atlas.clusters[r.i].n)}，均值 ${r.mean.toFixed(3)}">
+    <div class="bars">${stats.map(r=>`<a class="${String(r.i)===String(selectedCluster)?'chosen':''}" href="${routeHref({view:'atlas',cluster:r.i})}" ${String(r.i)===String(selectedCluster)?'aria-current="true"':''} title="${cName(r.i)} · 检出 ${fmt(r.n)} / ${fmt(atlas.clusters[r.i].n)}" aria-label="${cName(r.i)}，检出率 ${pct(r.n,atlas.clusters[r.i].n)}，均值 ${r.mean.toFixed(3)}">
     <span>${r.i}${full?' · '+atlas.clusters[r.i].label:''}</span>
     <span class="det"><i><b style="width:${100*r.fraction}%"></b></i>${(r.fraction*100).toFixed(2)}%</span><span>${r.mean.toFixed(3)}</span></a>`).join('')}</div>`;
 }
-async function geneView(name,seq) {
+// 只保留最近一个已解码的投影。空间联动只需簇统计，不额外下载逐细胞数据。
+let recentProjection,upperSymbols;
+async function loadGeneProjection(name,seq,statsOnly=false){
   const g=await get('genes.json');
-  if(seq!==sequence)return;
-  const upper=g.symbols.map(x=>x.toUpperCase());
-  const idx=upper.indexOf((name||'FOXP3').toUpperCase());
-  const symbol=g.symbols[idx]??name,single=idx>=0&&idx<g.single;
+  if(seq!==sequence)return null;
+  const upper=upperSymbols??=g.symbols.map(x=>x.toUpperCase());
+  const idx=upper.indexOf(name.trim().toUpperCase());
+  if(idx<0)return {g,upper,idx,symbol:name,stats:[]};
+  if(recentProjection?.idx===idx)return recentProjection;
+  const single=idx<g.single;
+  const [raw,buf]=await Promise.all([get('stats/'+Math.floor(idx/g.block)+'.bin'),
+    single&&!statsOnly?get('expr/'+Math.floor(idx/100)+'/'+idx+'.bin'):null]);
+  if(seq!==sequence)return null;
+  const stats=geneStats(raw,idx,g);
+  const projection={g,upper,idx,symbol:g.symbols[idx],single,stats};
+  if(statsOnly)return projection;
+  if(single){
+    const expr=projection.expr=decodeGene(buf);
+    const sorted=expr.filter(x=>x>0).sort(),cap=sorted[Math.floor(.99*(sorted.length-1))]||1;
+    projection.high=(cap/4096).toFixed(2);
+    projection.values=Uint8Array.from(expr,x=>x?Math.min(255,Math.round(66+189*x/cap)):0);
+  }else{
+    const max=Math.max(...stats.map(r=>r.mean))||1;
+    const byCluster=new Float32Array(atlas.clusters.length);
+    stats.forEach(r=>byCluster[r.i]=r.mean);
+    projection.values=Uint8Array.from(cells.cluster,c=>byCluster[c]?Math.min(255,Math.round(66+189*byCluster[c]/max)):0);
+  }
+  return recentProjection=projection;
+}
+async function geneView(state,seq) {
+  const projection=await loadGeneProjection(state.gene,seq);
+  if(seq!==sequence||!projection)return;
+  const {g,upper,idx,symbol}=projection;
   const search=searchBar(g,symbol);
   const showTitle=()=>heading('基因查询','GSE131907　/　Expression',[['可查询基因',fmt(g.symbols.length)],['逐细胞表达',fmt(g.single)],['细胞簇','26']]);
-  if(idx<0){
-    return ()=>{
-      showTitle();
-      scene.innerHTML=search+'<div class="card loading">未找到该基因。请检查基因符号或使用上方快捷查询。</div>';
-      setupSearch(g,upper);
-    };
-  }
-  const [raw,buf]=await Promise.all([get('stats/'+Math.floor(idx/g.block)+'.bin'),
-    single?get('expr/'+Math.floor(idx/100)+'/'+idx+'.bin'):null]);
-  if(seq!==sequence)return;
-  return ()=>showGene({g,upper,idx,symbol,single,search,showTitle,raw,buf});
+  if(idx<0)return ()=>{
+    showTitle();scene.innerHTML=search+'<div class="card loading">未找到该基因。请检查基因符号或使用上方快捷查询。</div>';setupSearch(g,upper);
+  };
+  return ()=>showGene({projection,g,upper,idx,symbol,search,showTitle});
 }
-function showGene({g,upper,idx,symbol,single,search,showTitle,raw,buf}){
+function scrambleEntrance(){
+  if(!motion.matches)return;
+  const alphabet='ACGTN';
+  $$('[data-scramble]').forEach(el=>{
+    const text=el.dataset.scramble||el.textContent;let start;
+    function tick(now){
+      if(!el.isConnected)return;
+      if(!motion.matches){el.textContent=text;el.classList.remove('scramble-in');return}
+      start??=now;const p=Math.min(1,(now-start)/560),keep=Math.floor(text.length*p);
+      el.textContent=text.slice(0,keep)+Array.from({length:text.length-keep},(_,i)=>alphabet[(i+Math.floor(now/50))%alphabet.length]).join('');
+      if(p<1)requestAnimationFrame(tick);else{el.textContent=text;el.classList.remove('scramble-in')}
+    }
+    el.classList.add('scramble-in');requestAnimationFrame(tick);
+  });
+}
+function showGene({projection,g,upper,idx,symbol,search,showTitle}){
+  const {single,stats,expr,values}=projection,state=readRouteState(),selectedCluster=state.cluster;
   showTitle();
-  const stats=geneStats(raw,idx,g),hits=stats.reduce((s,v)=>s+v.n,0);
-  const sub=idx<g.hvg?'高变基因':single?'增补标记':'仅簇级统计';
-  const title=`<div class="geneTitle"><h2>${safe(symbol)}</h2><span class="badge">${sub}</span></div>`;
+  const hits=stats.reduce((s,v)=>s+v.n,0),sub=idx<g.hvg?'高变基因':single?'增补标记':'仅簇级统计';
+  const title=`<div class="geneTitle"><h2 data-scramble="${safe(symbol)}">${safe(symbol)}</h2><span class="badge">${sub}</span></div>`;
   const summary=`<span class="hits">检出 <b>${fmt(hits)}</b> 个细胞 · ${pct(hits,cells.n)}</span>`;
   note.innerHTML=icon('info')+'<span>检出率按簇内 UMI &gt; 0 的细胞占比计算。均值包含零值，单位为 log1p（每万 UMI）。2,000 个高变基因及 4 个增补标记提供逐细胞投影。点击簇可返回图谱。</span>';
+  const spatialLink='<a class="link sync-link" href="'+routeHref({view:'space',gene:symbol})+'">空间权重 →</a>';
   if(single){
-    const expr=decodeGene(buf);
-    const sorted=expr.filter(x=>x>0).sort();
-    const cap=sorted[Math.floor(.99*(sorted.length-1))]||1;
-    const groups=expr.map(x=>x?Math.min(255,Math.round(66+189*x/cap)):0);
-    const high=(cap/4096).toFixed(2);
-    scene.innerHTML=search+plotShell(title+'<div class="actions">'+summary+tool('save','下载表达图')+'</div>',
-      '<div class="sideTitle"><h2>各簇表达</h2><span>按检出率排序</span></div>'+bars(stats,false),'genes');
+    const high=projection.high;
+    scene.innerHTML=search+plotShell(title+'<div class="actions">'+summary+spatialLink+tool('save','下载表达图')+'</div>',
+      '<div class="sideTitle"><h2>各簇表达</h2><span>按检出率排序</span></div>'+bars(stats,false,selectedCluster),'genes');
     $('.caption').innerHTML=scaleKey('表达量 · log1p','≥ '+high)+'<span>色阶上限为阳性细胞 P99</span>';
     graph=new Scatter(cells,{kind:'gene',desc:symbol+' · 逐细胞表达',foot:'GSE131907 · log1p · P99 = '+high,
-      values:expr,groups,palette:ramp,tip:i=>tipCell(i,'<br>'+safe(symbol)+' · '+(expr[i]/4096).toFixed(3)),
-      click:i=>{location.hash='#atlas/c'+cells.cluster[i]}});
+      values:expr,groups:values,palette:ramp,focus:selectedCluster==null?null:+selectedCluster,focusGroups:cells.cluster,
+      tip:i=>tipCell(i,'<br>'+safe(symbol)+' · '+(expr[i]/4096).toFixed(3)),
+      click:i=>commitRoute({view:'atlas',cluster:cells.cluster[i],gene:symbol})});
   }else{
     scene.innerHTML=search+`<div class="layout genes"><section class="card fullstats">
-      <div class="toolbar">${title}${summary}</div>${bars(stats,true)}</section>
+      <div class="toolbar">${title}${summary}</div>${bars(stats,true,selectedCluster)}</section>
       <aside class="card inside"><h2>簇级检出与均值</h2><p>这个基因没有逐细胞分片。左表列出全部 26 个簇的实际统计量。</p>
-      <p class="quiet">未将簇均值填入单个细胞。选择快捷基因可查看逐细胞表达分布。</p>
-      <h3>检出率最高的簇</h3><a class="link" href="#atlas/c${stats[0].i}">${cName(stats[0].i)} →</a></aside></div>`;
+      <p class="quiet">回到图谱可按簇均值着色。选择快捷基因可查看逐细胞表达分布。</p>${spatialLink}
+      <h3>检出率最高的簇</h3><a class="link" href="${routeHref({view:'atlas',cluster:stats[0].i,gene:symbol})}">${cName(stats[0].i)} →</a></aside></div>`;
   }
   setupSearch(g,upper);
+  const chosen=$('.bars .chosen');
+  if(chosen&&!mobile()){
+    const list=chosen.parentElement;
+    list.scrollTop=chosen.getBoundingClientRect().top-list.getBoundingClientRect().top-list.clientHeight/2;
+  }
+  if(motion.matches)requestAnimationFrame(scrambleEntrance);
 }
 function decodeSpots(raw) {
   const n=3858;
@@ -700,33 +853,54 @@ function decodeSpots(raw) {
   return {n,aspect:w/h,x:Float32Array.from(x,u=>(u-minX)/w),y:Float32Array.from(y,v=>(v-minY)/h),
           weights:new Float32Array(raw,n*4,n*16),region,tls,pitch:pitch/w};
 }
-async function spaceView(param,seq) {
-  const raw=await get('spots.bin');
+async function spaceView(state,seq) {
+  const [raw,projection]=await Promise.all([get('spots.bin'),state.gene?loadGeneProjection(state.gene,seq,true):null]);
   if(seq!==sequence)return;
-  return ()=>showSpace(raw,param);
+  return ()=>showSpace(raw,projection,state);
 }
-function showSpace(raw,param){
+function showSpace(raw,projection,state){
   const d=decodeSpots(raw);
-  const current=/^\d+$/.test(param)&&+param<16?+param:4;
+  // 每个大类先汇总检出数和细胞数。没有显式选择时，定位检出率最高的已注释大类。
+  // 切片只有 Tangram 权重。保留各 spot 原值，不把参考队列的检出率当作空间表达。
+  const byType=atlas.types.map(()=>({hits:0,n:0}));
+  for(const r of projection?.stats||[]){
+    const c=atlas.clusters[r.i];
+    if(c.type<0)continue;
+    byType[c.type].hits+=r.n;
+    byType[c.type].n+=c.n;
+  }
+  const rates=byType.map(r=>r.n?r.hits/r.n:0);
+  const highest=Math.max(...rates);
+  const manual=state.type!=null&&state.type<atlas.types.length;
+  const pending=state.type===16||(state.cluster!=null&&!manual);
+  const current=manual?state.type:highest?rates.indexOf(highest):4;
   const w=d.weights.subarray(current*d.n,(current+1)*d.n);
   const max=Math.max(...w);
   const groups=Uint8Array.from(w,v=>Math.round(255*v/max));
   heading('空间权重图','10x Visium　/　肺鳞癌切片',[['组织内 spot','3,858'],['细胞大类','16'],['候选区 spot','142']]);
   const picker=`<label class="pick"><span>细胞类型</span><select aria-label="细胞类型">${atlas.types.map((s,i)=>`<option value="${i}" ${i===current?'selected':''}>${s}</option>`).join('')}</select></label>`;
+  let geneChip='';
+  if(projection?.stats.length){
+    const {hits,n}=byType[current];
+    const reason=manual?'':highest?'已定位到参考检出率最高的大类。':'已注释大类均未检出。';
+    geneChip='<div class="linked-rate"><a class="link sync-badge" href="'+routeHref({view:'gene'})+'">'+safe(projection.symbol)+' · '+shortTypes[current]+' 检出率 '+pct(hits,n)+' →</a>'+
+      '<p class="quiet">单细胞参考中检出 '+fmt(hits)+' / '+fmt(n)+'。'+reason+'颜色表示该类模型权重。此页不提供逐点基因表达。</p></div>';
+  }else if(projection)geneChip='<p class="quiet">未找到该基因，显示模型权重。</p>';
+  if(pending)geneChip='<p class="quiet">待复核细胞没有对应的空间权重。当前展示'+shortTypes[current]+'，可切换大类。</p>'+geneChip;
   scene.innerHTML=plotShell(picker+'<div class="actions">'+sw('TLS 候选区')+tool('save','下载空间图')+'</div>',
     `<div class="sideTitle"><h2>区域解读</h2><span class="badge amber">跨病理探索</span></div>
     <div class="inside explore"><p class="overline">${dot('#cc6318')}B 谱系聚集区</p>
     <h2>未成熟 TLS 候选</h2>
     <p>按 B 谱系权重前 10% 的点，标出六邻接下最大的连通区域。切换细胞类型时，候选边界保持固定。</p>
     <div class="summary"><div><strong>142</strong>区内 spot</div><div><strong>100</strong>检出 CD79A</div></div>
-    <h3>${atlas.types[current]} · 平均权重</h3>
+    ${geneChip}<h3>${atlas.types[current]} · 平均权重</h3>
     ${[true,false].map(inside=>{
       const a=w.filter((_,i)=>Boolean(d.tls[i])===inside),v=a.reduce((s,t)=>s+t,0)/a.length;
       return `<div class="avg"><span>${inside?'区内':'区外'}</span><span class="track"><i style="width:${100*v/max}%"></i></span><b>${v.toFixed(4)}</b></div>`;
     }).join('')}
     <p class="quiet">条长以全片该类的单点最大权重为上限。模型权重无法直接换算成细胞比例。</p>
     <a class="link" target="_blank" rel="noopener" href="https://github.com/2427272221/fushiproj/blob/main/notes/13_tls_ilc.md">核对 TLS 证据 ${icon('external')}</a></div>`,'spatial');
-  $('.pick select').onchange=e=>location.hash='#space/'+e.target.value;
+  $('.pick select').onchange=e=>commitRoute({view:'space',cluster:null,type:+e.target.value,mode:'type',origin:null});
   $('.axes').remove();
   $('.caption').innerHTML=scaleKey('模型权重',max.toFixed(3))+'<span id="tlsKey"><i class="ring"></i> TLS 候选区</span>';
   note.innerHTML=icon('info')+'<span>肺腺癌参考投影至一张独立肺鳞癌切片，采用 Tangram 验证模型。仅探索空间定位，无法验证肺腺癌配对差异或确诊三级淋巴结构（TLS）。</span>';
@@ -737,18 +911,19 @@ function showSpace(raw,param){
 }
 
 // 每条线连接该类两侧的汇总中位数。配对差值及其区间从配对统计表单独读取。
-async function compareView(param,seq) {
+async function compareView(state,seq) {
   const data=await get('effects.json');
   if(seq!==sequence)return;
-  return ()=>showCompare(data,param);
+  return ()=>showCompare(data,state);
 }
-function showCompare(data,param){
+function showCompare(data,state){
   heading('配对组成变化','GSE131907　/　手术样本',[['配对患者','10 对'],['纳入细胞','77,858'],['稳健变化','7 / 16']]);
-  const selected=Math.max(0,data.findIndex(d=>String(d.type)===param));
+  const pending=state.type===16||(state.cluster!=null&&state.type==null);
+  const selected=pending?-1:state.type==null?0:data.findIndex(d=>d.type===state.type);
   const rows=data.map((d,i)=>{
     const a=d.normal[1],b=d.tumor[1],v=d.clr;
     const y0=46-a*1.38,y1=46-b*1.38;
-    return `<a class="effectRow ${i===selected?'chosen':''}" href="#compare/${d.type}" ${i===selected?'aria-current="true"':''}>
+    return `<a class="effectRow ${i===selected?'chosen':''}" href="${routeHref({view:'compare',type:d.type,cluster:d.type===state.type?state.cluster:null,mode:'type',origin:null})}" ${i===selected?'aria-current="true"':''}>
       <strong>${shortTypes[d.type]}</strong>
       <span class="slope"><span>${a.toFixed(2)}</span>
         <svg viewBox="0 0 78 52" aria-hidden="true">
@@ -771,6 +946,9 @@ function showCompare(data,param){
     <aside class="card">
       <div class="sideTitle"><h2>配对差值</h2><span>肿瘤 − 正常</span></div>
       <div class="inside detail">
+        ${!r?`<h2>${pending?'待复核':atlas.types[state.type]}</h2>
+        <p>${pending?'待复核细胞未纳入 16 个大类的配对比较。':'该大类未列入 7 项稳健变化。可在表中选择其他大类查看配对结果。'}</p>
+        <a class="link" href="${routeHref({view:'atlas'})}">返回图谱 →</a>`:`
         <h2>${atlas.types[r.type]}</h2>
         <div class="effectBig ${r.delta<0?'neg':''}">${sign(r.delta)} <small>个百分点</small></div>
         <div>患者内比例差中位数</div>
@@ -782,7 +960,7 @@ function showCompare(data,param){
         <div class="split"><i style="width:${10*r.up}%"></i></div>
         <div class="directions"><span>上升 ${r.up} 对</span><span>下降 ${r.down} 对</span></div>
         <p class="quiet">每位患者等权。逐对计算差值再取中位数，结果可能与两侧中位数之差不同。</p>
-        <a class="link" href="#atlas/t${r.type}">在图谱中高亮 →</a>
+        <a class="link" href="${routeHref({view:'atlas',type:r.type,cluster:null,mode:'type',origin:null})}">在图谱中高亮 →</a>`}
       </div>
     </aside>
   </div>
@@ -876,19 +1054,18 @@ async function present(paint,animate){
   await change.updateCallbackDone;
 }
 async function route(){
+  lastRoute=location.href;
   const seq=++sequence;
+  applyPresentation();
   stopEffects();
   graph?.destroy();graph=null;
-  const [hashKey,hashRaw='']=location.hash.slice(1).split('/');
-  const query=new URLSearchParams(location.search),queryView=query.get('view');
-  const key=hashKey||queryView||'';
-  const raw=hashRaw||(key==='gene'?query.get('gene')||'FOXP3':'');
-  const page=['atlas','gene','compare','space'].includes(key)?key:'atlas';
+  const state=presentMode()?{view:'atlas',mode:'type',gene:'',type:null,cluster:null,origin:null}:readRouteState(),page=state.view;
+  if(!narrativeRoot.hidden){closeNarrative();window.scrollTo(0,0)}
   const nav=$('nav [aria-current]'),newPage=nav?.dataset.page!==page;
   $$('nav a').forEach(a=>a.removeAttribute('aria-current'));
   $('nav [data-page="'+page+'"]').setAttribute('aria-current','page');
   note.textContent='';
-  if(newPage) window.scrollTo(0,0);
+  if(seq>1&&(newPage||presentMode()))window.scrollTo(0,0);
   const morph=Boolean(nav&&newPage&&motion.matches&&document.startViewTransition&&$('.layout',scene));
   const timer=setTimeout(()=>{
     if(seq!==sequence)return;
@@ -899,11 +1076,12 @@ async function route(){
   try {
     await initial;
     if(seq!==sequence)return;
-    const param=decodeURIComponent(raw);
-    const paint=page==='atlas'?()=>atlasView(param):await ({gene:geneView,space:spaceView,compare:compareView})[page](param,seq);
+    const linked=linkedState(state);
+    const paint=await ({atlas:atlasView,gene:geneView,space:spaceView,compare:compareView})[page](linked,seq);
     if(seq!==sequence)return;
     clearTimeout(timer);
     $('.loading',scene)?.remove();
+    syncNav();
     await present(()=>{if(seq===sequence)paint()},morph);
     if(seq!==sequence)return;
     // 只在新的一级视图启动，首屏先交给画布绘制，选簇和换基因不会反复滚数。
@@ -924,7 +1102,14 @@ async function route(){
     $('button',scene).onclick=()=>location.reload();
   }finally{clearTimeout(timer)}
 }
-window.addEventListener('hashchange',route);
+// 同一次 hash 历史跳转可能同时触发 popstate 与 hashchange，只渲染一次。
+let lastRoute=location.href;
+function restoreRoute(){
+  if(lastRoute!==location.href)route();
+}
+window.addEventListener('hashchange',restoreRoute);
+window.addEventListener('popstate',restoreRoute);
+installRouteLinks();
 route();
 
 // 20C · 把 26 个簇的比例按最大余数法分配到整数名额，再在簇内无放回等概率抽取。
