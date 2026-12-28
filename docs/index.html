@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#006e65">
+  <meta name="theme-color" content="#0a0e1a">
   <meta name="description" content="交互探索肺腺癌单细胞图谱、配对组成、基因检出、跨病理空间投影和细胞通讯候选。由 pub.kk 基于公开数据整理。">
   <meta name="author" content="pub.kk">
   <title>肺腺癌图谱 · LUAD Atlas</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <!-- 先发起主脚本请求，与数据和样式并行加载。等文档解析完毕再执行。 -->
-  <script defer fetchpriority="high" src="app.js?v=20e"></script>
+  <script defer fetchpriority="high" src="app.js?v=21a"></script>
   <script>
     // 在样式和主脚本就绪之前开始读取两份首绘数据。解析和网络等待与页面准备重叠。
     const atlasStart=Promise.all(['atlas.json','cells.bin'].map(async file=>{
@@ -20,9 +20,13 @@
     // 主脚本稍后接管原 Promise，网络错误由视图统一提供重试入口。
     atlasStart.catch(()=>{});
   </script>
-  <link rel="stylesheet" href="style.css?v=20e">
+  <link rel="stylesheet" href="style.css?v=21a">
 </head>
 <body>
+  <script>
+    // 无参数首页用封面版式。分享链接和旧锚点始终直接打开相应章节。
+    if(!location.search&&!location.hash)document.body.classList.add('cover');
+  </script>
   <section id="narrative" hidden aria-label="滚动叙事证据链">
     <div class="narrative-stage" aria-live="polite">
       <div class="narrative-head">
@@ -92,34 +96,52 @@
   <a class="skip" href="#content">跳到图谱内容</a>
   <header>
     <div class="wrap mast">
-      <a href="#atlas" class="brand" aria-label="肺腺癌图谱首页"><img src="icon.svg" width="39" height="39" alt="">
-        <span>肺腺癌图谱<small>LUAD ATLAS</small></span>
-      </a>
+      <div class="imprint">
+        <a class="seal" href="./" aria-label="返回封面">
+          <svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor">
+            <circle cx="20" cy="20" r="17.5" stroke-opacity=".55"/>
+            <ellipse cx="20" cy="20" rx="9" ry="17.5" transform="rotate(38 20 20)"/>
+            <path d="M5 11q25 2 29 19M3 24q16 0 28-17" stroke-opacity=".72"/>
+            <circle cx="12" cy="24" r="3" fill="currentColor" stroke="none"/>
+            <circle cx="28" cy="12" r="3" fill="var(--gold)" stroke="none"/>
+          </svg>
+        </a>
+        <a href="#atlas" class="brand" aria-label="肺腺癌图谱首页">肺腺癌图谱<small>LUAD ATLAS</small></a>
+      </div>
       <nav aria-label="图谱视图">
-        <a href="#atlas" data-page="atlas"><i data-icon="cells"></i>UMAP 图谱</a>
-        <a href="#compare" data-page="compare"><i data-icon="compare"></i>组成对比</a>
-        <a href="#gene" data-page="gene"><i data-icon="gene"></i>基因查询</a>
-        <a href="#space" data-page="space"><i data-icon="space"></i>空间视图</a>
-        <a href="?view=chord" data-page="chord"><i data-icon="chord"></i>通讯弦图</a>
+        <a href="#atlas" data-page="atlas" aria-label="01 UMAP 图谱"><span>01</span>图谱</a>
+        <a href="#compare" data-page="compare" aria-label="02 组成对比"><span>02</span>组成</a>
+        <a href="#gene" data-page="gene" aria-label="03 基因查询"><span>03</span>基因</a>
+        <a href="#space" data-page="space" aria-label="04 空间视图"><span>04</span>空间</a>
+        <a href="?view=chord" data-page="chord" aria-label="05 通讯弦图"><span>05</span>通讯</a>
       </nav>
       <div class="external">
-        <button class="plain" id="about" aria-haspopup="dialog"><i data-icon="info"></i>项目说明</button>
-        <a class="repo" target="_blank" rel="noopener" href="https://github.com/2427272221/fushiproj" aria-label="GitHub 仓库，在新标签页打开"><i data-icon="github"></i><span>GitHub</span><i data-icon="external"></i></a>
+        <button class="plain" id="story" hidden>阅读叙事 <span aria-hidden="true">↓</span></button>
+        <button class="plain" id="about" aria-haspopup="dialog">项目说明</button>
+        <a class="repo" target="_blank" rel="noopener" href="https://github.com/2427272221/fushiproj" aria-label="GitHub 仓库，在新标签页打开">GitHub<i data-icon="external"></i></a>
+        <span class="byline">pub.kk</span>
       </div>
     </div>
   </header>
   <main id="content" class="wrap" tabindex="-1">
+    <div class="cover-copy">
+      <div class="edition">GSE131907　/　scRNA-seq</div>
+      <h1 id="sig-title">从基因组故障<br>到<span data-decode="signature">微环境重塑</span></h1>
+      <p>肿瘤侧 Treg 与 B 谱系相对占比上升。</p>
+    </div>
     <div class="intro">
       <div><div class="eyebrow" id="source">GSE131907　/　scRNA-seq</div>
         <h1 id="title">单细胞图谱</h1>
       </div>
-      <dl id="metrics"><div><dt>细胞</dt><dd>96,699</dd></div><div><dt>细胞簇</dt><dd>26</dd></div><div><dt>细胞大类</dt><dd>16</dd></div></dl>
+      <dl id="metrics"></dl>
     </div>
     <div id="scene"><div class="loading" role="status">正在载入 96,699 个细胞…</div></div>
     <noscript>请开启 JavaScript 以使用交互图谱。</noscript>
-    <p id="note"></p>
   </main>
-  <footer class="wrap"><span>LUAD Atlas　·　pub.kk</span><a target="_blank" rel="noopener" href="https://github.com/2427272221/fushiproj/blob/main/notes/18_atlas.md">数据与方法 <i data-icon="external"></i></a></footer>
+  <footer class="wrap">
+    <p id="note"></p>
+    <div class="credits"><span>LUAD Atlas　·　pub.kk</span><a target="_blank" rel="noopener" href="https://github.com/2427272221/fushiproj/blob/main/notes/18_atlas.md">数据与方法 <i data-icon="external"></i></a></div>
+  </footer>
   <dialog id="guide" aria-labelledby="guide-title">
     <div class="modalHead"><h2 id="guide-title">项目说明与证据边界</h2><button class="icon" aria-label="关闭说明" id="close"><i data-icon="close"></i></button></div>
     <div class="prose">
@@ -139,24 +161,14 @@
       <p id="timing" class="quiet" hidden></p>
     </div>
   </dialog>
-  <dialog id="signature" aria-labelledby="sig-title" aria-describedby="sig-note">
-    <div class="sig-shell">
-      <div class="sig-line"><span><img src="icon.svg" width="32" height="32" alt="">LUAD ATLAS</span><b>pub.kk</b></div>
-      <div class="sig-body">
-        <div class="sig-copy">
-          <div class="sig-source">GSE131907　/　scRNA-seq</div>
-          <h2 id="sig-title" aria-label="肺腺癌单细胞图谱">肺腺癌<span aria-hidden="true" data-decode="signature">单细胞图谱</span></h2>
-          <p>96,699 个细胞　·　26 个簇　·　16 大类</p>
-        </div>
-        <div id="sig-field" aria-hidden="true">
-          <div class="sig-tags"></div>
-          <div class="sig-pending">正在载入图谱…</div>
-        </div>
-        <button type="button" id="sig-skip" autofocus>跳过动画，直接探索
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
-        </button>
-      </div>
-      <div class="sig-line"><p id="sig-note">示意过渡，非同一细胞追踪</p><span id="sig-stage">DNA  →  UMAP</span></div>
+  <dialog id="signature" aria-label="肺腺癌单细胞图谱" aria-describedby="sig-note">
+    <div class="sig-wrap wrap" aria-hidden="true">
+      <div id="sig-field"><div class="sig-pending">正在载入图谱…</div></div>
+    </div>
+    <div class="sig-line wrap">
+      <p id="sig-note">示意过渡，非同一细胞追踪</p>
+      <span id="sig-stage">DNA  →  UMAP</span>
+      <button type="button" id="sig-skip" autofocus>跳过动画，直接探索 <span aria-hidden="true">→</span></button>
     </div>
   </dialog>
   <script>
@@ -179,32 +191,8 @@
           box.remove();
         }
         box.addEventListener('close',dispose,{once:true});
-        const rich=!(navigator.hardwareConcurrency<=2 || navigator.deviceMemory<=2 || navigator.connection?.saveData) &&
-          matchMedia('(min-width:801px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none)').matches;
-        // 移动端、弱设备和减少动态时只保留静态降级，等首张 UMAP 完成后再打开，避免拖慢首绘。
-        if(!rich){box.dataset.deferred='1';return}
-        box.showModal();
-        // 网络等待期间先描出双链。使用与粒子首帧相同的轴、相位和螺距。
-        // 装饰路径放到首个空闲帧，避免和首屏 UMAP 的数据解码争用关键路径。
-        requestAnimationFrame(()=>{
-          if(!box.open)return;
-          function point(u,side){
-            const phase=u*16.65-.36;
-            const x=(u-.5)*1040+Math.cos(phase)*side*26;
-            const y=Math.sin(phase)*side*(157+7*Math.cos(phase*2));
-            return Math.round(x)+' '+Math.round(y);
-          }
-          let chains='',rungs='';
-          for(const side of [-1,1]){
-            for(let i=0;i<=210;i++)chains+=(i?'L':'M')+point(i/210,side);
-          }
-          for(let i=0;i<36;i++){
-            const u=(i+.5)/36;
-            rungs+='M'+point(u,-1)+'L'+point(u,1);
-          }
-          box.classList.add('seed');
-          box.querySelector('.sig-pending').innerHTML='<svg viewBox="-500 -500 1000 1000" fill="none" stroke="currentColor" stroke-linecap="round"><g transform="rotate(-28.37)"><path d="'+rungs+'" stroke-width="3" stroke-dasharray="1 6"/><path d="'+chains+'" stroke-width="14" opacity=".15"/><path d="'+chains+'" stroke-width="7" stroke-dasharray="1 10"/></g></svg>';
-        });
+        // 把开幕留到第一张完整星图就绪后，避免冷启动时额外布局或遮住加载错误。
+        box.dataset.deferred='1';
       } catch { /* 无持久存储或模态支持时直接使用探索器。 */ }
       finally { if (!box.open && !box.dataset.deferred) box.remove() }
     })(document.getElementById('signature'));
