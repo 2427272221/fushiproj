@@ -104,16 +104,16 @@ function loadNarrativeStyles(){
   if(narrativeStylePromise)return narrativeStylePromise;
   narrativeStylePromise=new Promise(resolve=>{
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='narrative.css?v=21c';link.dataset.narrativeStyle='1';
+    link.rel='stylesheet';link.href='narrative.css?v=22a';link.dataset.narrativeStyle='1';
     link.onload=link.onerror=resolve;
     document.head.append(link);
   });
   return narrativeStylePromise;
 }
 async function getNarrativeController(){
-  narrativeModulePromise??=import('./narrative.js?v=21c');
+  narrativeModulePromise??=import('./narrative.js?v=22a');
   const [{createNarrativeController}]=await Promise.all([narrativeModulePromise,loadNarrativeStyles()]);
-  narrativeController??=createNarrativeController({root:narrativeRoot,canvas:narrativeCanvas,cells,colors,reduced:narrativeReduced,presentMode,isDirectEntry});
+  narrativeController??=createNarrativeController({root:narrativeRoot,canvas:narrativeCanvas,cells,colors:starTypes,anchors:anchorsCached('cluster'),reduced:narrativeReduced,presentMode,isDirectEntry});
   return narrativeController;
 }
 async function openNarrative(requested=false){
@@ -148,8 +148,8 @@ async function get(file) {
 const colors = ['#008e86','#457ad2','#7953be','#df6356','#19acbf','#d38b2f','#b95183','#547699','#92588b','#338657','#62b974','#456e53','#a1a32a','#c17c59','#34677f','#b095cf','#929fa6'];
 const clusterColors = ['#018c81','#467ed2','#db913c','#8055b6','#b96a26','#348957','#68b87d','#16a8ba','#c64d80','#d95e4f','#b17755','#945284','#5374a4','#a18cca','#326984','#18839b','#e4ae4c','#9c9d28','#3e6d54','#915449','#718426','#3a9a9c','#415c8c','#95a6a4','#798b98','#576e7a'];
 // 深底上的类别与组织来源用浅色，连续变量另用下方的顺序色阶。
-const starTypes=['#68d2c8','#80b8eb','#b5a2e6','#f49078','#80d4ef','#e3b975','#d78eaa','#99b8cd','#ca9dc6','#76bda0','#bbd890','#70b4be','#d2c77a','#e8a687','#6db2c7','#b8a7dc','#a0aab9'];
-const starClusters=['#6cd6ce','#85b9ec','#efc383','#b8a1e7','#c59a6a','#7cc6a4','#b8d495','#77d4ed','#df8cac','#f18e78','#e9ad8b','#c88ac0','#8ab6d8','#b09fdb','#5bb7ca','#8cace3','#edce92','#c3c778','#81b8a4','#cd9b9b','#b8bf7a','#80cfbb','#939ecb','#bbc6cc','#a2b1bd','#8f99ae'];
+const starTypes=['#90c7bc','#9db4d0','#b5a2e6','#ffbd68','#f09b85','#e6c890','#d78eaa','#99b8cd','#ca9dc6','#76bda0','#bbd890','#70b4be','#d2c77a','#e8a687','#6db2c7','#b8a7dc','#a0aab9'];
+const starClusters=['#90c7bc','#85b9ec','#efc383','#b8a1e7','#c59a6a','#7cc6a4','#b8d495','#f09b85','#df8cac','#ffbd68','#e9ad8b','#c88ac0','#8ab6d8','#b09fdb','#5bb7ca','#8cace3','#edce92','#c3c778','#81b8a4','#cd9b9b','#b8bf7a','#80cfbb','#939ecb','#bbc6cc','#a2b1bd','#8f99ae'];
 const starOrigins=['#80bddf','#efa47c'];
 const shortTypes = ['CD4 T','CD8 细胞毒 T','NK / 细胞毒 T 混合簇','Treg','B 谱系','巨噬细胞','炎症单核细胞','树突状细胞','肥大细胞','肿瘤上皮（工作注释）','AT2','AT1','气道上皮','间质细胞','内皮细胞','增殖状态','待复核'];
 const origins = ['正常','肿瘤'];
@@ -192,6 +192,7 @@ const initial = atlasStart.then(([a,raw])=>{
 function heading(title,source,items) {
   document.title=title+' · 肺腺癌图谱';
   $('#title').textContent=title;
+  $('#folio').textContent=String(pages.indexOf(document.body.dataset.view)+1).padStart(2,'0');
   $('#source').textContent=source;
   $('#metrics').innerHTML=items.map(([label,n])=>`<div><dt>${label}</dt><dd>${n}</dd></div>`).join('');
 }
@@ -218,61 +219,35 @@ function roundedRect(ctx,x,y,w,h,r){
 }
 
 // 封面、章节和悬停层都从相同的原始坐标等比投影。亚像素点按距离分给周围四个像素，
-// 重叠时沿用原数据顺序。辉光从这张点图缩小、柔化后叠加，不引入任何装饰散点。
+// 重叠时沿用原数据顺序。一次写入完整底图，省去画布回读与模糊叠层。
 function drawStars(ctx,d,groups,palette,ratio,l,t,sx,sy,focus,overlay=false){
   const {width:w,height:h}=ctx.canvas;
   const img=ctx.createImageData(w,h),pixels=img.data;
-  if(!overlay){
-    const sky=new Uint8Array([10,14,26,255]);
-    new Uint32Array(pixels.buffer).fill(new Uint32Array(sky.buffer)[0]);
+  const words=new Uint32Array(pixels.buffer);
+  // 先按运行环境的字节序生成 RGBA 色表，再将红蓝两通道并行混色。
+  const pack=rgb=>new Uint32Array(new Uint8Array([rgb>>16,rgb>>8,rgb,255]).buffer)[0];
+  const rgb=palette.map(hex=>pack(parseInt(hex.slice(1),16)));
+  const muted=pack(0x55525d),bright=focus!=null;
+  if(!overlay)words.fill(pack(0x1b1a21));
+  const power=256*Math.min(2,Math.max(1.06,sy*ratio/475))*(bright?1.55:1);
+  const rb=0x00ff00ff,ga=0xff00ff00;
+  function put(k,color,a){
+    const f=Math.min(256,a|0),old=words[k],inv=256-f;
+    words[k]=((((color&rb)*f+(old&rb)*inv)>>>8)&rb) |
+      (((color>>>8&rb)*f+(old>>>8&rb)*inv)&ga);
   }
-  const rgb=palette.map(hex=>parseInt(hex.slice(1),16));
-  const bright=focus!=null;
-  const weight=Math.min(1.85,Math.max(.88,sy*ratio/550))*(bright?1.55:1);
-  // 同一细胞的中心落在相邻像素之间时，避免取整造成的跳跃。
-  // 先选混色方式，避免对每个细胞的四个采样像素重复判断图层。
-  const put=overlay?(p,a,r,g,b)=>{
-    pixels[p]=r;pixels[p+1]=g;pixels[p+2]=b;
-    pixels[p+3]+=(255-pixels[p+3])*Math.min(1,a);
-  }:(p,a,r,g,b)=>{
-    a=Math.min(1,a);
-    pixels[p]+=(r-pixels[p])*a;
-    pixels[p+1]+=(g-pixels[p+1])*a;
-    pixels[p+2]+=(b-pixels[p+2])*a;
-  };
   for(let i=0;i<d.n;i++){
     const group=groups[i],dim=bright&&group!==focus;
     if(dim&&overlay)continue;
     const x=(l+sx*d.x[i])*ratio-.5,y=(t+sy*d.y[i])*ratio-.5;
     if(x<0||y<0||x>=w-1||y>=h-1)continue;
-    const a=x|0,b=y|0,u=x-a,v=y-b,p=(a+w*b)*4;
-    const color=dim?0x344258:rgb[group];
-    const r=color>>16,g=(color>>8)&255,blue=color&255;
-    const power=dim?.32:weight;
-    put(p,power*(1-u)*(1-v),r,g,blue);
-    put(p+4,power*u*(1-v),r,g,blue);
-    put(p+w*4,power*(1-u)*v,r,g,blue);
-    put(p+w*4+4,power*u*v,r,g,blue);
+    const a=x|0,b=y|0,u=x-a,v=y-b,p=a+w*b;
+    const color=dim?muted:rgb[group],weight=dim?82:power;
+    const lo=weight*(1-v),hi=weight*v;
+    put(p,color,lo*(1-u));put(p+1,color,lo*u);
+    put(p+w,color,hi*(1-u));put(p+w+1,color,hi*u);
   }
   ctx.putImageData(img,0,0);
-  const haze=document.createElement('canvas');
-  haze.width=Math.max(1,Math.round(w/6));haze.height=Math.max(1,Math.round(h/6));
-  const g=haze.getContext('2d');
-  g.drawImage(ctx.canvas,0,0,haze.width,haze.height);
-  if(!overlay){
-    // 消去背景亮度，让画布边界与页面底色完全一致。
-    g.globalCompositeOperation='difference';
-    g.fillStyle='#0a0e1a';g.fillRect(0,0,haze.width,haze.height);
-  }
-  g.filter='blur(2px)';
-  g.globalCompositeOperation='copy';
-  g.drawImage(haze,0,0);
-  ctx.save();
-  ctx.resetTransform();
-  ctx.globalAlpha=overlay?.82:.54;
-  ctx.globalCompositeOperation='screen';
-  ctx.drawImage(haze,0,0,w,h);
-  ctx.restore();
 }
 
 // 封面、静态抽样和动画着陆共用比例。桌面连同新增的画幅空间约放大 15%。
@@ -303,11 +278,11 @@ function coverLabels(c,labels,w,h,left,top,sx,sy){
     const end=Math.max(width+11,Math.min(w-width-11,x+sx*dx+sign*leader));
     const tx=end-sign*leader;
     c.beginPath();c.moveTo(x,y);c.lineTo(tx,ty);c.lineTo(end,ty);
-    c.strokeStyle='#0a0e1abb';c.lineWidth=3;c.stroke();
+    c.strokeStyle='#1b1a21bb';c.lineWidth=3;c.stroke();
     c.strokeStyle=starTypes[key];c.lineWidth=small?1.25:1.5;c.stroke();
     c.beginPath();c.arc(x,y,small?2.4:3.2,0,2*Math.PI);
     c.fillStyle=starTypes[key];c.fill();
-    c.strokeStyle='#0a0e1a';c.lineWidth=1.5;c.stroke();
+    c.strokeStyle='#1b1a21';c.lineWidth=1.5;c.stroke();
     c.textAlign=sign>0?'left':'right';
     c.fillStyle='#e1e9f1';c.fillText(name,end+sign*6,ty);
   }
@@ -426,7 +401,7 @@ class Scatter {
     if(lens.width!==pixels||lens.height!==pixels)lens.width=lens.height=pixels;
     const c=lens.getContext('2d');
     c.setTransform(pixels/size,0,0,pixels/size,0,0);
-    c.fillStyle='#0a0e1a';c.fillRect(0,0,size,size);
+    c.fillStyle='#1b1a21';c.fillRect(0,0,size,size);
     this.spots(c,d,mid-3*sx*d.x[i],mid-3*sy*d.y[i],3*sx,3*sy,size,size);
     // 同心双描边在最浅和最深色阶都可辨认，保留圆心的真实权重颜色。
     const r=Math.min(mid*.45,3*this.radius+2);
@@ -510,7 +485,7 @@ class Scatter {
       this.radius=1;
       drawStars(c,d,o.groups,o.palette,ratio,l,t,sx,sy,o.focus);
     }else{
-      c.fillStyle='#0a0e1a';c.fillRect(0,0,w,h);
+      c.fillStyle='#1b1a21';c.fillRect(0,0,w,h);
       if(o.space){this.radius=d.pitch*sx*.44;this.spots(c,d,l,t,sx,sy)}
       else this.scatter(c,d,l,t,sx,sy);
     }
@@ -972,7 +947,7 @@ function decodeSpots(raw) {
 }
 // 弦图只在首次进入时下载，首页不加载通路数据和绘图逻辑。
 async function chordView(state){
-  const {showChord}=await import('./chord.js?v=21c');
+  const {showChord}=await import('./chord.js?v=22a');
   return ()=>showChord(state);
 }
 async function spaceView(state,seq) {

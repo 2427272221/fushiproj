@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#0a0e1a">
+  <meta name="theme-color" content="#1b1a21">
   <meta name="description" content="交互探索肺腺癌单细胞图谱、配对组成、基因检出、跨病理空间投影和细胞通讯候选。由 pub.kk 基于公开数据整理。">
   <meta name="author" content="pub.kk">
   <title>肺腺癌图谱 · LUAD Atlas</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <!-- 先发起主脚本请求，与数据和样式并行加载。等文档解析完毕再执行。 -->
-  <script defer fetchpriority="high" src="app.js?v=21c"></script>
+  <link rel="preload" as="script" fetchpriority="high" href="app.js?v=22a">
   <script>
     // 在样式和主脚本就绪之前开始读取两份首绘数据。解析和网络等待与页面准备重叠。
     const atlasStart=Promise.all(['atlas.json','cells.bin'].map(async file=>{
@@ -20,7 +20,7 @@
     // 主脚本稍后接管原 Promise，网络错误由视图统一提供重试入口。
     atlasStart.catch(()=>{});
   </script>
-  <link rel="stylesheet" href="style.css?v=21c">
+  <link rel="stylesheet" href="style.css?v=22a">
 </head>
 <body>
   <script>
@@ -28,11 +28,11 @@
     if(!location.search&&!location.hash)document.body.classList.add('cover');
   </script>
   <section id="narrative" hidden aria-label="滚动叙事证据链">
-    <div class="narrative-stage" aria-live="polite">
+    <div class="narrative-stage">
       <div class="narrative-head">
         <div>
-          <div class="narrative-kicker">21B · CAUSAL EVIDENCE</div>
-          <h1>从故障到互证</h1>
+          <div class="narrative-kicker">LUAD ATLAS　 /　 pub.kk</div>
+          <h1>肺腺癌图谱</h1>
         </div>
         <div class="narrative-progress" role="group" aria-label="叙事幕进度">
           <button type="button" data-narrative-step="0" aria-label="第 1 幕" aria-current="step"></button>
@@ -40,7 +40,7 @@
           <button type="button" data-narrative-step="2" aria-label="第 3 幕"></button>
           <button type="button" data-narrative-step="3" aria-label="第 4 幕"></button>
           <button type="button" data-narrative-step="4" aria-label="第 5 幕"></button>
-          <span><b id="narrative-count">1</b> / 5</span>
+          <span><b id="narrative-count" aria-live="polite">1</b> / 5</span>
         </div>
         <span class="present-hint" aria-hidden="true">← → 方向键逐幕推进</span>
       </div>
@@ -48,54 +48,60 @@
         <canvas id="narrative-canvas" aria-label="滚动叙事 UMAP 舞台"></canvas>
         <div class="narrative-annotation" id="narrative-annotation"></div>
       </div>
+      <div class="narrative-legend"></div>
       <div class="narrative-boundary">证据边界：配对结果是回收细胞的相对比例，不能推出绝对细胞数；空间图来自独立肺鳞癌切片，TLS 仍是候选。</div>
       <a class="narrative-direct" href="?view=atlas">直接探索 <span aria-hidden="true">↗</span></a>
-    </div>
-    <div class="narrative-steps">
-      <article class="narrative-step" data-narrative-index="0" tabindex="-1">
-        <p class="narrative-overline">第 1 幕 · 故障</p>
-        <h2>基因组故障把微环境推入重排。</h2>
-        <p>故事先从变异背景开始，免疫细胞的重新分布才有了需要追问的起点。</p>
-        <figure class="narrative-card narrative-caption"><figcaption>图注 · 全图参照</figcaption><div><b>26</b><span>细胞簇</span><b>16</b><span>大类</span><b>96,699</b><span>质控后细胞</span></div></figure>
-        <p class="narrative-footnote">相对占比下降不能推出绝对细胞数减少。</p>
-        <p class="narrative-source">来源：`notes/12_integrated_report.md`，方法与全图规模。</p>
-      </article>
-      <article class="narrative-step" data-narrative-index="1" tabindex="-1">
-        <p class="narrative-overline">第 2 幕 · 招募</p>
-        <h2>招募先于解释，Treg 与 B 谱系一起抬头。</h2>
-        <p>肿瘤侧先出现免疫调节与体液谱系的相对扩张，故障开始留下细胞组成的痕迹。</p>
-        <figure class="narrative-card narrative-caption metrics-card"><figcaption>图注 · 配对主分析</figcaption><div><small>Treg 相对比例差</small><b>+3.58 pp</b></div><div><small>B 谱系相对比例差</small><b>+5.61 pp</b></div><div><small>q 值</small><b>0.0156 / 0.0104</b></div></figure>
-        <p class="narrative-footnote">相对占比下降不能推出绝对细胞数减少。q 值沿用 `effects.json` 中的原文精度，与配对组成视图一致，避免在第四位小数上产生舍入差异。</p>
-        <p class="narrative-source">来源：`notes/12_integrated_report.md` 表 2；`docs/data/effects.json` type 3。</p>
-      </article>
-      <article class="narrative-step" data-narrative-index="2" tabindex="-1">
-        <p class="narrative-overline">第 3 幕 · 抑制</p>
-        <h2>抑制让 NK 相关群在组成中退后。</h2>
-        <p>原簇 3 的 NK / 细胞毒 T 混合群变暗，链条从“谁被招募”转向“谁被压低”。</p>
-        <figure class="narrative-card narrative-caption metrics-card negative"><figcaption>图注 · 原簇 3 混合群</figcaption><div><small>相对比例差</small><b>−10.96 pp</b></div><div><small>ΔCLR</small><b>−1.336</b></div><div><small>q 值</small><b>0.01875</b></div></figure>
-        <p class="narrative-footnote">相对占比下降不能推出绝对细胞数减少。q 值沿用 `effects.json` 中的原文精度，与配对组成视图一致，避免在第四位小数上产生舍入差异。</p>
-        <p class="narrative-source">来源：`notes/12_integrated_report.md` 表 2；原簇 3 共 10,043 个细胞，含 NK 与细胞毒 T。</p>
-      </article>
-      <article class="narrative-step" data-narrative-index="3" tabindex="-1">
-        <p class="narrative-overline">第 4 幕 · 堡垒</p>
-        <h2>B 细胞聚成值得复核的 TLS 方向。</h2>
-        <p>空间探索把 B 谱系的抬头落到一个候选区域，B、T、CXCL13 同点信号提示一座可能的免疫堡垒。</p>
-        <figure class="narrative-card narrative-caption metrics-card"><figcaption>图注 · 全图与空间探索</figcaption><div><small>全图相对比例差</small><b>+5.61 pp</b></div><div><small>候选区 spot</small><b>142</b></div><div><small>CD79A 检出</small><b>100 / 142</b></div></figure>
-        <p class="narrative-footnote">模型权重仅用于探索定位，无法直接读作细胞比例。B 谱系聚集区仍需病理复核。</p>
-        <p class="narrative-source">来源：`notes/13_tls_ilc.md`（142 / 3,716 spot，CD79A 100 / 142）；`notes/12_integrated_report.md` 表 2。</p>
-      </article>
-      <article class="narrative-step" data-narrative-index="4" tabindex="-1">
-        <p class="narrative-overline">第 5 幕 · 互证</p>
-        <h2>三套队列把同一个方向重新照亮。</h2>
-        <p>GSE154826 与 TCGA-LUAD 都把招募、抑制和 B 谱系的方向接了回来，证据因此更稳，但仍不等于因果。</p>
-        <div class="narrative-proof-grid">
-          <div><strong>23 对</strong><span>GSE154826</span><small>Treg +0.645 · NK −1.347 · B +1.206<br>三项 q ≤ 5.96×10⁻⁶，22/23 同向</small></div>
-          <div><strong>509 例</strong><span>TCGA-LUAD</span><small>Treg / B 签名高，细胞毒淋巴低<br>58 对自身配对同向：53 / 45 / 45</small></div>
-        </div>
-        <p class="narrative-footnote">LIANA 未做置换检验，没有 q 值，不能据此推断受体结合或信号活性。</p>
-        <p class="narrative-source">来源：`notes/14_replication.md` 表；`notes/17_tcga_bridge.md` 表 17A。</p>
-        <a class="narrative-finish" href="?view=atlas">结束叙事，进入探索器 <span aria-hidden="true">→</span></a>
-      </article>
+      <div class="narrative-steps">
+        <article class="narrative-step" data-narrative-index="0" tabindex="-1">
+          <p class="narrative-overline">01　/　全景</p>
+          <h2>在肺腺癌里，<br>谁的占比变了？</h2>
+          <p class="narrative-sentence">每个点代表一个细胞。</p>
+          <p class="narrative-sentence">把肿瘤与远端正常肺配对，看看哪些细胞群在两侧占比不同。</p>
+          <figure class="narrative-caption"><figcaption>全图参照</figcaption><div><b>26</b><span>细胞簇</span><b>16</b><span>大类</span><b>96,699</b><span>质控后细胞</span></div></figure>
+          <p class="narrative-footnote">相对占比下降不能推出绝对细胞数减少。</p>
+          <p class="narrative-source">来源：`notes/12_integrated_report.md`，方法与全图规模。</p>
+        </article>
+        <article class="narrative-step" data-narrative-index="1" tabindex="-1">
+          <p class="narrative-overline">02　/　调节性 T 细胞</p>
+          <h2>肿瘤侧，<br><em>Treg</em> 占比更高。</h2>
+          <p class="narrative-sentence">沿着金色的点，找到调节性 T 细胞。</p>
+          <p class="narrative-sentence">同一组配对中，B 谱系的相对占比也更高。</p>
+          <figure class="narrative-caption"><figcaption>配对主分析</figcaption><div><small>Treg 相对比例差</small><b>+3.58 pp</b></div><div><small>B 谱系相对比例差</small><b>+5.61 pp</b></div><div><small>q 值</small><b>0.0156 / 0.0104</b></div></figure>
+          <p class="narrative-footnote">相对占比下降不能推出绝对细胞数减少。q 值沿用 `effects.json` 中的原文精度，与配对组成视图一致，避免在第四位小数上产生舍入差异。</p>
+          <p class="narrative-source">来源：`notes/12_integrated_report.md` 表 2；`docs/data/effects.json` type 3。</p>
+        </article>
+        <article class="narrative-step" data-narrative-index="2" tabindex="-1">
+          <p class="narrative-overline">03　/　原簇 3</p>
+          <h2>另一群细胞，<br>相对占比<em>更低</em>。</h2>
+          <p class="narrative-sentence">这里的 NK 与细胞毒 T 混在同一簇。</p>
+          <p class="narrative-sentence">灰色表示混合群占比下降，无法单独归因于 NK。</p>
+          <figure class="narrative-caption"><figcaption>原簇 3 混合群</figcaption><div><small>相对比例差</small><b>−10.96 pp</b></div><div><small>ΔCLR</small><b>−1.336</b></div><div><small>q 值</small><b>0.01875</b></div></figure>
+          <p class="narrative-footnote">相对占比下降不能推出绝对细胞数减少。q 值沿用 `effects.json` 中的原文精度，与配对组成视图一致，避免在第四位小数上产生舍入差异。</p>
+          <p class="narrative-source">来源：`notes/12_integrated_report.md` 表 2；原簇 3 共 10,043 个细胞，含 NK 与细胞毒 T。</p>
+        </article>
+        <article class="narrative-step" data-narrative-index="3" tabindex="-1">
+          <p class="narrative-overline">04　/　空间线索</p>
+          <h2><em>B 谱系</em>在哪里<br>聚在一起？</h2>
+          <p class="narrative-sentence">换到一张独立肺鳞癌切片，B、T 与 CXCL13 在一些位置同时出现。</p>
+          <p class="narrative-sentence">这些位置指向一个值得复核的 TLS 候选区。</p>
+          <figure class="narrative-caption"><figcaption>全图与空间探索</figcaption><div><small>全图相对比例差</small><b>+5.61 pp</b></div><div><small>候选区 spot</small><b>142</b></div><div><small>CD79A 检出</small><b>100 / 142</b></div></figure>
+          <p class="narrative-footnote">模型权重仅用于探索定位，无法直接读作细胞比例。B 谱系聚集区仍需病理复核。</p>
+          <p class="narrative-source">来源：`notes/13_tls_ilc.md`（142 / 3,716 spot，CD79A 100 / 142）；`notes/12_integrated_report.md` 表 2。</p>
+        </article>
+        <article class="narrative-step" data-narrative-index="4" tabindex="-1">
+          <p class="narrative-overline">05　/　跨队列互证</p>
+          <h2>换一批样本，<br><em>方向仍然一致。</em></h2>
+          <p class="narrative-sentence">独立队列中，Treg 与 B 谱系占比上升，NK 占比下降。</p>
+          <p class="narrative-sentence">组织表达签名也同向，仍不能推断因果。</p>
+          <div class="narrative-cohorts">
+            <div><strong>23 对</strong><span>GSE154826</span><small>Treg +0.645 · NK −1.347 · B +1.206　<br>三项 q ≤ 5.96×10⁻⁶，22/23 同向</small></div>
+            <div><strong>509 例</strong><span>TCGA-LUAD</span><small>Treg / B 签名高，细胞毒淋巴低　<br>58 对自身配对同向：53 / 45 / 45</small></div>
+          </div>
+          <p class="narrative-footnote">LIANA 未做置换检验，没有 q 值，不能据此推断受体结合或信号活性。</p>
+          <p class="narrative-source">来源：`notes/14_replication.md` 表；`notes/17_tcga_bridge.md` 表 17A。</p>
+          <a class="narrative-finish" href="?view=atlas">结束叙事，进入探索器 <span aria-hidden="true">→</span></a>
+        </article>
+      </div>
     </div>
   </section>
   <a class="skip" href="#content">跳到图谱内容</a>
@@ -135,6 +141,7 @@
       <p>肿瘤侧 Treg 与 B 谱系相对占比上升。</p>
     </div>
     <div class="intro">
+      <span id="folio" aria-hidden="true"></span>
       <div><div class="eyebrow" id="source">GSE131907　/　scRNA-seq</div>
         <h1 id="title">单细胞图谱</h1>
       </div>
@@ -202,5 +209,7 @@
       finally { if (!box.open && !box.dataset.deferred) box.remove() }
     })(document.getElementById('signature'));
   </script>
+  <!-- 预载的脚本在所需节点就绪后立即执行。 -->
+  <script src="app.js?v=22a"></script>
 </body>
 </html>
