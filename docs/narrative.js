@@ -62,10 +62,12 @@ function makeField(canvas,cells,colors,anchors){
     const lateB=smooth((progress-2.31)/.34)*(1-panels);
     // 色彩和曝光随文字揭示。原簇 3 保留全部点位，在第三幕由紫色退到灰色。
     const context=(1-smooth((progress-.08)/.48))+.88*panels;
+    // 第三幕保留原簇 3 的灰色语义，同时抬高整片点云的可读亮度。
+    const act3Light=smooth((progress-1.92)/.24)*(1-smooth((progress-2.82)/.32));
     const travel=Math.sin(Math.PI*t)**2;
     for(let k=0;k<rgb.length;k++){
       const hot=k===3?treg:k===2?nk:k===4?earlyB+lateB:0;
-      const exposure=clamp(.21+.79*context+.33*travel+hot-.09*lateB);
+      const exposure=clamp(.21+.79*context+.33*travel+.16*act3Light+hot-.09*lateB);
       for(let j=0;j<3;j++){
         const base=[27,26,33][j];
         let color=rgb[k][j];
@@ -87,7 +89,7 @@ function makeField(canvas,cells,colors,anchors){
       }
       // 三列仅为方向对照插图。每个原始点有唯一去处，列宽不编码队列规模。
       if(panels){
-        u=mix(u,(id%3-1)*w/3+(x[id]-.5)*side*aspect,panels);
+        u=mix(u,(id%3-1)*w*.38+(x[id]-.5)*side*aspect,panels);
         v=mix(v,(y[id]-.5)*side,panels);
       }
       u+=w/2-.5;v+=h/2-.5;

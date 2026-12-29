@@ -72,7 +72,7 @@ function diagram(){
 
 export function showChord(state){
   heading('细胞通讯弦图','GSE131907　/　LIANA',[['发送类型','1'],['接收类型','4'],['配体–受体对','7']]);
-  scene.innerHTML=`<div class="chord-limit">${icon('info')}<strong>潜在相互作用（表达证据），无置换检验，无q值</strong></div>
+  scene.innerHTML=`<div class="chord-limit">${icon('info')}<strong>7 条候选在肿瘤池内均有表达富集。按 81 个预设方向校正后，7 条患者配对差异均未达显著。</strong></div>
     <div class="layout chords">
       <section class="card chord-main" aria-label="通讯弦图">
         <div class="toolbar"><h2>巨噬细胞 <span>→</span> 接收细胞</h2>
@@ -88,13 +88,13 @@ export function showChord(state){
           ${dot(colors[p[0]])}<span>${pairName(p)}<small>${atlas.types[p[0]]}${p[0]===2?' · 候选':''}</small></span><b>${delta(p)}</b>
         </button>`).join('')}</div>
         <div class="chord-method">
-          <p>差值取肿瘤减正常的配对表达分数差中位数。弦宽一致，不表示通讯强度。</p>
-          <p>HLA-E 为混合簇候选。两支 NK 亚群的辅助读出方向不一致。</p>
+          <p>表达富集不等于患者配对差异。差值取肿瘤减正常的配对表达分数差中位数。弦宽一致，不表示通讯强度。</p>
+          <p>HLA-E 为 NK / 细胞毒 T 混合簇候选。两支 NK 亚群的辅助读出方向不一致。</p>
           <a class="link" target="_blank" rel="noopener" href="https://github.com/2427272221/fushiproj/blob/main/notes/10_communication.md">核对任务 10 结果 ${icon('external')}</a>
         </div>
       </aside>
     </div>`;
-  note.innerHTML=icon('info')+'<span><b>阴性结果</b>　TGFB 与 CCL5–CCR5 的预设方向均未通过 10% 池化表达阈值。未过阈值不能排除相互作用，过阈值也不能证明受体结合或通路活性。</span>';
+  note.innerHTML=icon('info')+'<span><b>低检出对照</b>　TGFB 与 CCL5–CCR5 的 34 个方向均未通过 10% 表达门槛。其中 4 个在肿瘤池内相对随机标签富集，配对差异均未通过校正。表达证据不能证明受体结合或通路活性。</span>';
 
   // 悬停或键盘聚焦只是预览。点选才写入 20D 的 type，清除冲突的簇和来源，保留基因。
   const readout=$('.chord-readout'),clear=$('#chord-clear');
