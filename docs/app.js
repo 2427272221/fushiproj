@@ -104,14 +104,14 @@ function loadNarrativeStyles(){
   if(narrativeStylePromise)return narrativeStylePromise;
   narrativeStylePromise=new Promise(resolve=>{
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='narrative.css?v=22a';link.dataset.narrativeStyle='1';
+    link.rel='stylesheet';link.href='narrative.css?v=30c';link.dataset.narrativeStyle='1';
     link.onload=link.onerror=resolve;
     document.head.append(link);
   });
   return narrativeStylePromise;
 }
 async function getNarrativeController(){
-  narrativeModulePromise??=import('./narrative.js?v=22a');
+  narrativeModulePromise??=import('./narrative.js?v=30c');
   const [{createNarrativeController}]=await Promise.all([narrativeModulePromise,loadNarrativeStyles()]);
   narrativeController??=createNarrativeController({root:narrativeRoot,canvas:narrativeCanvas,cells,colors:starTypes,anchors:anchorsCached('cluster'),reduced:narrativeReduced,presentMode,isDirectEntry});
   return narrativeController;
@@ -171,23 +171,22 @@ const initial = atlasStart.then(([a,raw])=>{
   const xy=new Uint16Array(raw,0,2*n),flag=new Uint8Array(raw,4*n);
   const cluster=new Uint8Array(n),origin=new Uint8Array(n),type=new Uint8Array(n);
   const x=new Float32Array(n),y=new Float32Array(n);
-  // 解码时顺手统计坐标高字节，封面和探索器共用。无需再遍历一次全图。
-  const bins=new Uint32Array(a.clusters.length*512);
+  // 解码时同时计算坐标和分组的校验值，只用于判断标签位置缓存是否适用。
+  let stamp=0;
   const types=Uint8Array.from(a.clusters,d=>d.type<0?16:d.type);
   // 一次解码，坐标保留原来的归一化顺序与 Float32 精度。
   for(let i=0;i<n;i++){
-    const c=flag[i]&31,u=xy[i],v=xy[n+i],offset=c<<9;
+    const c=flag[i]&31,u=xy[i],v=xy[n+i];
     cluster[i]=c;origin[i]=flag[i]>>5;type[i]=types[c];
     x[i]=u/65535;y[i]=1-v/65535;
-    bins[offset+(u>>8)]++;
-    bins[offset+256+(255-(v>>8))]++;
+    stamp=(Math.imul(stamp^u^(v<<16),31)+flag[i])|0;
   }
   const aspect=a.span[0]/a.span[1];
   // 图例只需 26 个簇的已知总数，切换时不再扫描全体细胞。
   const counts={cluster:a.clusters.map(c=>c.n),type:shortTypes.map(()=>0),origin:[n-a.tumor,a.tumor]};
   for(const {type:t,n:size} of a.clusters)counts.type[t<0?16:t]+=size;
   atlas=a;
-  cells={n,cluster,type,origin,aspect,x,y,counts,xy,bins};
+  cells={n,cluster,type,origin,aspect,x,y,counts,xy,stamp};
 });
 function heading(title,source,items) {
   document.title=title+' · 肺腺癌图谱';
@@ -613,33 +612,38 @@ class Scatter {
   }
 }
 
-// 标签锚点取定版坐标的簇中位数，避免多簇大类的标签漂在空白区。
+// 定版 cells.bin 的簇中位点，按簇号排列。两轴分别取右中位数，y 翻转后再取。
+// 只缓存 26 对量化坐标，星图仍按原顺序绘制所有细胞。
+function clusterMedians(){
+  const {stamp,n,xy,cluster}=cells;
+  if(n===96699&&atlas.clusters.length===26&&stamp===-316324192)return [
+    [40595,30807],[49555,32124],[8504,18991],[59182,36039],[19063,12844],
+    [30601,49727],[19682,53452],[45503,3386],[29026,17330],[45090,21358],
+    [20689,38123],[2171,38711],[30461,8993],[21136,25956],[12417,37313],
+    [27654,31518],[17475,17950],[34982,64057],[41175,56280],[27901,38961],
+    [33663,56359],[10563,31093],[33871,1036],[19622,59655],[13453,59405],
+    [41141,39753]
+  ];
+  // 替换了图谱时仍取实际坐标，按簇排序不改变细胞顺序。
+  const groups=atlas.clusters.map(({n})=>[new Uint16Array(n),new Uint16Array(n)]);
+  const used=new Uint32Array(groups.length);
+  for(let i=0;i<n;i++){
+    const id=cluster[i],j=used[id]++;
+    groups[id][0][j]=xy[i];groups[id][1][j]=65535-xy[n+i];
+  }
+  return groups.map((pair,id)=>{
+    if(used[id]!==pair[0].length)throw Error('细胞簇计数不一致');
+    return pair.map(axis=>axis.sort()[axis.length>>1]);
+  });
+}
 function anchors(mode) {
-  if(mode==='origin') return null;
-  // 位置最初量化为 16 位。先数高字节，再只统计中位桶的低字节，
-  // 两次顺序读取得到全部簇的精确中位点，偶数个点仍取靠右下标。
-  const {cluster,xy,n}=cells;
-  const count=atlas.clusters.length*2;
-  const bins=cells.bins.slice(),mid=new Uint32Array(count);
-  const high=new Uint32Array(count);
-  for(let i=0;i<count;i++)mid[i]=atlas.clusters[i>>1].n>>1;
-  function bucket(i){
-    let k=0;
-    while(k<255&&mid[i]>=bins[256*i+k])mid[i]-=bins[256*i+k++];
-    return k;
-  }
-  for(let i=0;i<count;i++)high[i]=bucket(i);
-  bins.fill(0);
-  for(let i=0;i<cluster.length;i++){
-    const k=cluster[i]*2,u=xy[i],v=65535-xy[n+i];
-    if((u>>8)===high[k])bins[k*256+(u&255)]++;
-    if((v>>8)===high[k+1])bins[(k+1)*256+(v&255)]++;
-  }
-  const med=i=>Math.fround((high[i]*256+bucket(i))/65535);
+  if(mode==='origin')return null;
+  const points=anchorSets.medians??=clusterMedians();
   const names=['CD4 T','CD8 T','巨噬细胞','NK / T','巨噬细胞','肿瘤上皮*','AT2','B 谱系','炎症单核','Treg','间质','肥大细胞','树突状细胞','增殖','内皮','B 谱系','巨噬细胞','气道上皮','AT1','间质','气道上皮','内皮','树突状细胞'];
   return atlas.clusters.flatMap(({type},i)=>{
     if(mode==='type'&&(i>=23||[16,19,20,21,22].includes(i)))return [];
-    return [[med(2*i),med(2*i+1),mode==='type'?names[i]:String(i),mode==='type'?type:i]];
+    const [x,y]=points[i];
+    return [[Math.fround(x/65535),Math.fround(y/65535),mode==='type'?names[i]:String(i),mode==='type'?type:i]];
   });
 }
 const anchorSets={};
@@ -947,8 +951,13 @@ function decodeSpots(raw) {
 }
 // 弦图只在首次进入时下载，首页不加载通路数据和绘图逻辑。
 async function chordView(state){
-  const {showChord}=await import('./chord.js?v=22a');
+  const {showChord}=await import('./chord.js?v=30c');
   return ()=>showChord(state);
+}
+// 在路由完成序号检查后再操作 DOM，快速切页时不覆盖新视图。
+async function evidenceView(){
+  const {prepareEvidence}=await import('./evidence.js?v=30c');
+  return prepareEvidence({scene,note,heading,safe,routeHref});
 }
 async function spaceView(state,seq) {
   const [raw,projection]=await Promise.all([get('spots.bin'),state.gene?loadGeneProjection(state.gene,seq,true):null]);
@@ -1208,7 +1217,7 @@ async function route(){
     await initial;
     if(seq!==sequence)return;
     const linked=linkedState(state);
-    const paint=await ({atlas:atlasView,gene:geneView,space:spaceView,compare:compareView,chord:chordView})[page](linked,seq);
+    const paint=await ({atlas:atlasView,gene:geneView,space:spaceView,compare:compareView,chord:chordView,evidence:evidenceView})[page](linked,seq);
     if(seq!==sequence)return;
     clearTimeout(timer);
     $('.loading',scene)?.remove();

@@ -1,0 +1,165 @@
+// 30C 仅在进入证据视图时加载。分级沿用 28A，跨队列数值沿用 26B 的四组分分析。
+let resources;
+function style(){
+  const link=document.createElement('link');
+  link.rel='stylesheet';
+  link.href=new URL('./evidence.css?v=30c',import.meta.url);
+  return new Promise((resolve,reject)=>{
+    link.onload=resolve;
+    link.onerror=()=>{link.remove();reject(Error('证据页样式加载失败'))};
+    document.head.append(link);
+  });
+}
+export async function prepareEvidence(ui){
+  resources??=Promise.all([
+    fetch(new URL('./evidence.json?v=30c',import.meta.url)).then(r=>{
+      if(!r.ok)throw Error('证据表加载失败');
+      return r.json();
+    }),style()
+  ]).catch(e=>{resources=null;throw e});
+  const [data]=await resources;
+  if(data.claims.length!==35||data.negatives.length!==12||data.comparison.length!==9)throw Error('证据表不完整');
+  return ()=>show(ui,data);
+}
+
+const grades=[
+  ['A','多队列、多组学同向','方向在不同队列和测量层均有支持。两条结论共享部分证据。'],
+  ['B','单队列或单一测量层','含同层复现、阴性检验及技术记录。技术记录不增加生物学证据。'],
+  ['C','仍需验证或无法判定','涉及机制、细胞身份或缺少关键测量的命题。']
+];
+const sections=[['claims','结论分级'],['negative','阴性结果'],['cross','跨癌种对照']];
+const destinations={
+  E03:'atlas',E04:'atlas',E05:'compare',E06:'compare',E08:'chord',E09:'chord',
+  E10:'space',E11:'space',E13:'compare',E15:'gene',E22:'chord',E23:'atlas',E27:'compare',E33:'space'
+};
+const destinationLabels={atlas:'图谱',compare:'组成',chord:'通讯',space:'空间',gene:'基因'};
+function show({scene,note,heading,safe,routeHref},{claims,negatives,comparison}){
+  heading('证据分级','证据总览　/　28A · 26B',[['结论',35],['阴性记录',12],['对照队列',3]]);
+  note.textContent='分级反映证据覆盖范围。相对占比下降不能推出绝对细胞数减少。同一队列的重复分析不增加独立样本数。';
+  const gradeButtons=grades.map(([id,label,description])=>`
+    <button type="button" class="ev-grade" data-grade="${id}" aria-pressed="false">
+      <span>${id}</span><b>${label}</b><em>${claims.filter(r=>r.grade===id).length} 条</em>
+      <small>${description}</small>
+    </button>`).join('');
+  const rows=claims.map(r=>{
+    const view=destinations[r.id];
+    const link=view?`<a href="${safe(routeHref({view}))}">查看${destinationLabels[view]}视图 ↗</a>`:'';
+    return `<details class="ev-entry" id="ev-${r.id}" data-tier="${r.grade}" ${r.id==='E01'?'open':''}>
+      <summary><span>${r.id}</span><b>${r.grade}</b><strong>${safe(r.claim)}</strong><small>${safe(r.layer)}</small></summary>
+      <div class="ev-body">
+        <p><b>观察</b>${safe(r.evidence)}</p>
+        <p><b>边界</b>${safe(r.boundary)}</p>
+        <div>任务 ${safe(r.tasks)} ${link} ${r.id==='E20'?'（历史计时仅涵盖 24A 与其基线）':''}</div>
+      </div>
+    </details>`;
+  }).join('');
+  const negative=[...new Set(negatives.map(r=>r.type))].map(type=>{
+    const group=negatives.filter(r=>r.type===type);
+    return `<section class="ev-neg"><h3>${safe(type)} <small>${group.length} 条</small></h3>
+      <div>${group.map(r=>`<article>
+        <h4>${safe(r.test)}</h4>
+        <p>${safe(r.result)}</p>
+        <p><b>可解读为</b>${safe(r.means)}</p>
+        <p><b>推断边界</b>${safe(r.does_not_mean)}</p>
+        ${r.id.split(' ').map(id=>`<button type="button" data-ref="${id}">回看 ${id} ↗</button>`).join('')}
+      </article>`).join('')}</div></section>`;
+  }).join('');
+  scene.innerHTML=`<div class="ev">
+    <div class="ev-index" role="group" aria-label="证据章节">
+      ${sections.map(([key,label],i)=>`<button type="button" data-part="${key}" aria-controls="ev-${key}" aria-pressed="${i===0}">${label}</button>`).join('')}
+    </div>
+    <section id="ev-claims">
+      <h2>两批肺腺癌样本中，Treg 和 B 谱系相对富集，NK 相对减少。</h2>
+      <p class="ev-lead">单细胞结果跨队列同向。组织 RNA 与蛋白还支持细胞毒相关信号偏低。巨噬细胞产生的 IL-10 能否经 Treg 削弱 NK 杀伤，仍待功能实验检验。</p>
+      <div class="ev-grades" role="group" aria-label="按等级筛选">${gradeButtons}</div>
+      <div class="ev-tools">
+        <label>查找结论<input type="search" placeholder="编号、基因或关键词" autocomplete="off"></label>
+        <span aria-live="polite" role="status"></span>
+        <button type="button" data-clear>显示全部</button>
+      </div>
+      <div class="ev-rows">${rows}</div>
+      <p data-empty hidden>没有符合当前等级与关键词的结论。请清除筛选或更换关键词。</p>
+    </section>
+    <section id="ev-negative" hidden>
+      <h2>哪些问题仍没有答案？</h2>
+      <p class="ev-lead">未过门槛、区间跨零和缺少可判定的序列，含义各不相同。每项可回看相关结论。首绘记录仅指 24A 的历史对照。</p>
+      ${negative}
+    </section>
+    <section id="ev-cross" hidden>
+      <h2>结直肠癌只复现了 Treg 相对富集。</h2>
+      <p class="ev-lead">两批肺腺癌的三项方向均一致。结直肠癌中，B 谱系在 10 对中全部下降，NK 仅 3 对下降，尚无统计证据判定 NK 反向。</p>
+      ${crossTable(comparison)}
+      <div class="ev-method">
+        <p>每格依次给出肿瘤减配对正常的 ΔCLR 中位数、BH q 值和符合肺腺癌预期方向的对数。预期为 Treg 升、NK 降、B 谱系升。结直肠癌 B 谱系 0/10 表示无人上升。</p>
+        <p>按 Treg、NK、B 谱系和其余细胞四组分中心化，各队列仅对三项目标做 BH 校正。GSE154826 的 24 对中有 1 对无法按规则替零，纳入 23 对。此处的 NK 与全图谱混合簇口径不同。</p>
+        <p>注释、处理与正常组织基线存在差异。仅比较方向和统计支持，未检验癌种交互，无法据此判定肺特异性或泛癌规律。</p>
+      </div>
+      <button type="button" data-ref="E13">回看 E13 · 肺腺癌复现 ↗</button>
+      <button type="button" data-ref="E30">回看 E30 · 部分泛化 ↗</button>
+    </section>
+    <div class="ev-end"><span>28A　证据分级与阴性记录　/　26B　跨癌种对照</span><button type="button" data-top>返回章节目录 ↑</button></div>
+  </div>`;
+  const root=scene.querySelector('.ev');
+  const all=q=>[...root.querySelectorAll(q)];
+  const input=root.querySelector('input'),entries=all('.ev-entry');
+  let grade='';
+  function filter(){
+    const term=input.value.trim().toLowerCase();
+    let n=0;
+    all('[data-grade]').forEach(b=>b.setAttribute('aria-pressed',String(grade===b.dataset.grade)));
+    entries.forEach((el,i)=>{
+      const r=claims[i];
+      el.hidden=Boolean((grade&&r.grade!==grade)||!Object.values(r).join(' ').toLowerCase().includes(term));
+      if(!el.hidden)n++;
+    });
+    root.querySelector('[role=status]').textContent=`${n} / 35 条`;
+    root.querySelector('[data-empty]').hidden=n!==0;
+  }
+  function section(key){
+    for(const el of all('[data-part]')){
+      const active=el.dataset.part===key;
+      el.setAttribute('aria-pressed',String(active));
+      root.querySelector('#ev-'+el.dataset.part).hidden=!active;
+    }
+  }
+  input.oninput=filter;
+  root.onclick=e=>{
+    const b=e.target.closest('button');
+    if(!b)return;
+    const {grade:g,part,ref}=b.dataset;
+    if(part)section(part);
+    if(g){grade=grade===g?'':g;filter()}
+    if(ref||b.hasAttribute('data-clear')){
+      grade=input.value='';filter();
+      if(ref){
+        section('claims');
+        const el=root.querySelector('#ev-'+ref);
+        el.open=true;
+        el.querySelector('summary').focus({preventScroll:true});
+        el.scrollIntoView({block:'start'});
+      }else input.focus();
+    }
+    if(b.hasAttribute('data-top')){
+      root.querySelector('[data-part][aria-pressed=true]').focus({preventScroll:true});
+      root.scrollIntoView({block:'start'});
+    }
+  };
+  filter();
+}
+
+function crossTable(rows){
+  const cohorts=[['GSE131907','肺腺癌'],['GSE154826','独立肺腺癌'],['GSE132465','结直肠癌']];
+  const targets=[['Treg','Treg ↑'],['NK','NK ↓'],['B_lineage','B 谱系 ↑']];
+  return `<table class="ev-table">
+    <caption>26B　/　配对相对组成 · 三队列对照</caption>
+    <thead><tr><th scope="col">预期方向</th>${cohorts.map(([id,name])=>`<th scope="col">${name}<small>${id}</small></th>`).join('')}</tr></thead>
+    <tbody>${targets.map(([key,label])=>`<tr><th scope="row">${label}</th>${cohorts.map(([id,name])=>{
+      const r=rows.find(v=>v.target===key&&v.analysis===id);
+      const n=r.median_delta_clr,q=r.q_bh;
+      const status=q>=.05?'未过校正':n*(key==='NK'?-1:1)>0?'同向':'反向';
+      return `<td data-status="${status}"><span class="ev-cohort">${name} · ${id}</span>
+        <strong>${n>0?'+':'−'}${Math.abs(n).toFixed(3)}</strong><b>${status}</b>
+        <small>q ${q<.0001?q.toExponential(2):q.toFixed(5)} · ${r.n_concordant}/${r.pairs} 同向</small></td>`;
+    }).join('')}</tr>`).join('')}</tbody>
+  </table>`;
+}
