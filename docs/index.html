@@ -8,11 +8,10 @@
   <meta name="author" content="pub.kk">
   <title>肺腺癌图谱 · LUAD Atlas</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <!-- 先调度脚本和样式，让解析与较大的坐标分片传输并行。 -->
-  <link rel="preload" as="script" fetchpriority="high" href="app.js?v=33">
-  <link rel="preload" as="style" fetchpriority="high" href="style.css?v=33">
-  <link rel="preload" as="fetch" crossorigin fetchpriority="high" href="data/atlas.json">
+  <!-- 封面和共享样式随文档到达，只预载脚本与两份图谱数据。 -->
+  <link rel="preload" as="script" fetchpriority="high" href="app.js?v=35a">
   <link rel="preload" as="fetch" crossorigin fetchpriority="high" href="data/cells.bin">
+  <link rel="preload" as="fetch" crossorigin fetchpriority="high" href="data/atlas.json">
   <script>
     // 在样式和主脚本就绪之前开始读取两份首绘数据。解析和网络等待与页面准备重叠。
     const atlasStart=Promise.all(['atlas.json','cells.bin'].map(async file=>{
@@ -23,7 +22,256 @@
     // 主脚本稍后接管原 Promise，网络错误由视图统一提供重试入口。
     atlasStart.catch(()=>{});
   </script>
-  <link rel="stylesheet" href="style.css?v=33">
+  <!-- 独立图版的布局规则插在基础样式和刊头样式之间，保持层叠顺序。 -->
+  <style>
+/* 项目说明保留浅色底，封面、叙事和图版共用暖墨印色。 */
+:root{--ui:system-ui,"Microsoft YaHei",sans-serif;--ink:#142f42;--muted:#536d7c;--teal:#006e65;--pale:#e6f5f1;--line:#dbe5e7;--bg:#f3f7f7;--clay:#ab471c;--plot:clamp(582px,calc(100svh - 265px),775px);font:14px/1.55 var(--ui);color:var(--ink);background:#1b1a21;font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}
+body,h1,h2,h3,p,dl,dd{margin:0}
+a{color:inherit;text-decoration:none}
+button,input,select{font:inherit;color:inherit}
+button,select,summary,.switch{cursor:pointer}
+button{border:0;background:none;padding:0}
+svg{width:18px;height:18px;flex:none;vertical-align:middle}
+h1{font-size:clamp(26px,2.2vw,34px);font-weight:680;line-height:1.3;letter-spacing:.025em}
+h2{font-size:16px;font-weight:650;line-height:1.5}
+h3{font-size:14px;margin:20px 0 10px}
+:focus-visible{outline:3px solid #26bbaa;outline-offset:2px;z-index:3}
+[hidden],.narrow{display:none!important}
+.skip{position:fixed;left:12px;top:-80px;z-index:20;background:#fff;padding:10px}
+.skip:focus{top:10px}
+.wrap{width:min(1540px,91%);margin:auto}
+.mast,.brand,nav,nav a,.external,.plain,.repo,.intro,dl,.toolbar,.actions,.switch,.segment,.sideTitle,.legend button,.caption,.hint,.link,footer,footer a,.modalHead,.geneTitle,.query,form,.presets,.scale,.scale div,.pick,.keys,.avg,.overline,.hits{display:flex;align-items:center}
+.repo svg:last-child,.link svg,footer svg{width:15px;height:15px}
+canvas{display:block;width:100%;height:100%;position:absolute;inset:0;cursor:crosshair;touch-action:none}
+canvas:active{cursor:grabbing}
+canvas:focus-visible{outline-offset:-3px}
+.loading{text-align:center;padding:100px 20px;color:var(--muted)}
+dialog{width:min(92vw,650px);border:none;border-radius:16px;color:var(--ink);padding:0;max-height:86svh}
+dialog::backdrop{background:#102e4066;backdrop-filter:blur(3px)}
+@media(max-width:1120px){.wrap{width:95%}}
+@media(max-width:800px){.wrap{width:94%}}
+@media(max-width:600px){.wrap{width:calc(100% - 28px)}}
+@media(max-width:320px){.mast{min-width:0}}
+@media(min-width:801px){body{isolation:isolate;position:relative}}
+  </style>
+  <style id="atlas-theme">
+/* 21A · 统一刊头、章节目录、图注和页脚。 */
+:root{
+  --sky:#1b1a21;--paper:#f6eddd;--ash:#c3bdb6;--rule:#e2c69742;
+  --aqua:#94cec6;--gold:#f3c680;--seal:#ea9573;
+  --serif:STSong,"Songti SC","Source Han Serif SC","Noto Serif CJK SC",SimSun,serif;
+  --mono:Consolas,"SFMono-Regular","Liberation Mono",monospace;
+  --mast:84px;--folio:clamp(80px,11.8svh,128px);
+  --sheet:max(540px,100svh);
+}
+body{min-height:100svh;position:relative;background:var(--sky)}
+header,footer.wrap,.intro,.cover-copy,#signature,.starmap{
+  color:var(--paper);font:350 14px/1.8 var(--ui);letter-spacing:.045em
+}
+header{border-bottom:1px solid var(--rule)}
+.mast{height:var(--mast);justify-content:space-between;gap:20px}
+.imprint,.seal,.byline,.credits,.sig-line{display:flex;align-items:center}
+.imprint{gap:12px}
+.seal svg{width:37px;height:37px;color:var(--gold)}
+.brand{display:block;white-space:nowrap;font:500 19px/1.3 var(--serif);letter-spacing:.14em}
+.brand small{display:block;margin-top:4px;color:var(--ash);font:10px/1.2 var(--mono);letter-spacing:.265em}
+.external{gap:clamp(15px,2.1vw,36px)}
+.plain,.repo{gap:6px;white-space:nowrap;font-size:13px;color:var(--ash);letter-spacing:.055em}
+.repo{font:14px var(--mono)}
+.plain:hover,.repo:hover,.brand:hover,footer a:hover{color:var(--gold)}
+.byline{gap:10px;font:14px var(--mono);color:var(--paper);letter-spacing:.035em}
+.byline:before{content:"";width:6px;height:6px;background:var(--seal)}
+#story{color:var(--gold)}
+#story span{font:17px var(--mono)}
+nav{height:100%;gap:clamp(12px,2.1vw,38px)}
+nav a{
+  position:relative;gap:.65em;height:100%;white-space:nowrap;
+  color:#dbd3c4;font:400 16px/1.3 var(--serif);letter-spacing:.1em
+}
+nav a span{font:12px/1 var(--mono);color:var(--gold);letter-spacing:.035em}
+nav a[aria-current],nav a:hover{color:var(--gold)}
+nav a[aria-current]:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:currentColor}
+.intro{margin:clamp(22px,3.3svh,42px) 0 21px;align-items:flex-end}
+#title{font:400 clamp(29px,2.7vw,44px)/1.25 var(--serif);letter-spacing:.09em}
+.eyebrow,.edition,.figure-id{color:var(--gold);font:12px/1.5 var(--mono);letter-spacing:.115em}
+.eyebrow{margin-bottom:7px}
+#metrics{background:none;color:var(--paper);padding:0 0 4px}
+#metrics div{border-color:var(--rule)}
+#metrics dt{color:var(--ash)}
+#metrics dd,.rolling span{color:var(--paper);font-family:var(--mono);font-weight:400}
+#metrics .rolling{color:transparent}
+.qval,.count,.slope span,.delta b,.quartiles b,.pair-list b{font-family:var(--mono)}
+footer.wrap{display:block;margin-top:25px;border-top:1px solid var(--rule);padding:18px 0 24px}
+#note,.credits{font-size:12px;line-height:1.8;color:var(--ash)}
+#note{gap:14px;margin:0 0 13px;letter-spacing:.025em}
+#note svg{display:none}
+#note:before{content:"※";color:var(--gold);flex:none}
+.credits{justify-content:space-between}
+.credits span{font:12px var(--mono);letter-spacing:.08em}
+.loading:not(.card){color:var(--ash)}
+/* 首页以真实点云为主图，签名层与封面共用同一个投影矩形。 */
+.cover-copy,.cover .intro,.cover footer,.cover .external .repo,.cover .external #about{display:none}
+.cover{
+  --field:calc(var(--sheet) - var(--mast) - var(--folio));
+  min-height:var(--sheet);padding-bottom:var(--folio)
+}
+.cover header{border:0}
+.cover .mast{box-shadow:inset 0 -1px var(--rule)}
+.cover .external{gap:32px}
+.cover .byline{border-left:1px solid var(--rule);padding-left:32px}
+.cover #content,.sig-wrap{position:relative;height:var(--field)}
+.sig-wrap{top:var(--mast);pointer-events:none}
+.cover-copy{position:absolute;left:0;bottom:10%;z-index:1;pointer-events:none}
+.cover .cover-copy{display:block}
+.edition{display:flex;align-items:center;gap:16px;color:var(--gold)}
+.edition:before{content:"";width:38px;height:1px;background:currentColor}
+#sig-title{
+  margin:.39em 0 .43em;font:400 clamp(42px,min(5.15vw,8.5svh),88px)/1.29 var(--serif);
+  letter-spacing:.065em;white-space:nowrap;color:#fff4e3
+}
+#sig-title span{color:var(--gold)}
+#sig-title i{font:inherit;display:inline-block;width:1.065em;text-align:center}
+#sig-title i.base{font:400 .8em/1 var(--mono);width:1.33em}
+.cover-copy p{font-size:clamp(14px,1.22vw,20px);color:#d8cfc3;letter-spacing:.105em}
+.cover #scene,.cover .plate,#sig-field{position:absolute;inset:0}
+.cover .plate,#sig-field{left:auto;width:62%;height:100%;display:block}
+/* 给上下边缘的稀疏簇留足空间。封面和签名共用相同的版心与画幅。 */
+@media(min-width:976px) and (min-height:600px){
+  .cover{--mast:clamp(60px,8.2svh,84px);--folio:clamp(56px,7.35svh,90px)}
+  .cover .plate,#sig-field{width:56.5%;right:6.5%}
+}
+.plate canvas{cursor:pointer;touch-action:pan-y}
+.figure-id{position:absolute;bottom:6%;right:0;color:var(--ash);font-size:11px;pointer-events:none}
+.cover nav{
+  position:absolute;z-index:2;bottom:0;height:var(--folio);width:inherit;max-width:100%;
+  border-top:1px solid var(--rule);gap:0
+}
+.cover nav a{flex:1;justify-content:center;color:var(--paper);font-size:clamp(18px,1.5vw,25px);gap:1.05em}
+.cover nav a:first-child{justify-content:flex-start}
+.cover nav a:last-child{justify-content:flex-end}
+.cover nav a span{font-size:14px}
+.cover nav a+a:before{content:"";position:absolute;left:0;height:22%;width:1px;background:var(--rule)}
+.cover nav a:hover{color:var(--gold)}
+.cover nav a:first-child:after{content:"↗";font:20px/1 var(--ui);color:var(--gold)}
+/* 动画仅覆盖数据和章节栏，标题位置从开始到着陆保持不变。 */
+#signature{
+  position:fixed;inset:0;margin:0;border:0;border-radius:0;max-width:none;max-height:none;
+  width:100%;height:100%;background:transparent;overscroll-behavior:contain
+}
+#signature::backdrop{background:none;backdrop-filter:none}
+#sig-field{background:var(--sky)}
+.sig-pending{display:grid;height:100%;place-items:center;color:var(--ash)}
+#signature[data-mode] .sig-pending{display:none}
+.sig-line{
+  position:absolute;inset:auto 0 0;z-index:3;gap:28px;height:var(--folio);
+  background:var(--sky);border-top:1px solid var(--rule);color:var(--ash);font-size:13px
+}
+#sig-stage{font:13px var(--mono);color:var(--gold)}
+#sig-skip{margin-left:auto;min-height:44px;color:var(--gold);letter-spacing:.04em}
+#sig-skip span{margin-left:10px}
+@media(max-width:1120px){
+  .wrap{width:93%}
+  .mast{gap:14px}
+  .imprint{gap:8px}.brand{font-size:17px}.brand small{letter-spacing:.19em}
+  .external{gap:14px}.external .repo{font-size:12px}
+  nav{gap:14px}nav a{font-size:15px;gap:6px}
+}
+@media(min-width:801px) and (max-width:920px){
+  body:not(.cover) nav{gap:12px}
+  body:not(.cover) nav a{gap:4px;font-size:14px}
+  body:not(.cover) nav a span{font-size:10px}
+  body:not(.cover) .external{gap:9px}
+}
+@media(min-width:801px) and (max-width:975px){
+  body:not(.cover) .byline{display:none}
+  .cover .plate,#sig-field{height:85%}
+  .cover-copy{bottom:8%}
+  .cover-copy p{font-size:13px}
+}
+@media(max-width:800px){
+  :root{--mast:68px;--folio:75px;--sheet:max(540px,100svh)}
+  .wrap{width:92%}
+  .mast{height:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0}
+  .imprint{height:var(--mast)}.seal svg{width:30px;height:30px}
+  .brand{font-size:16px}.brand small{font-size:9px;letter-spacing:.23em}
+  body:not(.cover) .byline{display:none}
+  .external{grid-area:1 / 2;gap:13px}.plain,.repo{font-size:12px;gap:4px}
+  nav,.cover nav{
+    width:100%;grid-column:1/-1;height:49px;gap:0;max-width:100%;overflow-x:auto;
+    overscroll-behavior-x:contain;scrollbar-width:none;scroll-padding-inline:8px
+  }
+  nav a,.cover nav a{flex:1;min-width:0;justify-content:center;gap:7px;font-size:15px}
+  nav a:first-child{justify-content:flex-start}
+  nav a:last-child{justify-content:flex-end}
+  nav a[aria-current]:after{bottom:0}
+  .intro{margin:18px 0}
+  #title{font-size:26px}
+  #metrics{margin-top:10px}
+  #metrics dd{font-size:18px}
+  .cover .mast{display:flex}
+  .cover .external{gap:16px}
+  .cover .byline{padding-left:16px;font-size:13px;gap:7px}
+  .cover nav{left:4%;width:92%;height:var(--folio)}
+  .cover nav a{font-size:17px}
+  .cover nav a span{font-size:12px}
+  .cover nav a:first-child:after{display:none}
+  .cover .plate,#sig-field{
+    width:100%;height:calc(100% - clamp(208px,31svh,300px));left:0;right:auto
+  }
+  .figure-id{display:none}
+  .cover-copy{bottom:4%;left:2%}
+  .edition{font-size:11px;gap:12px}
+  .edition:before{width:26px}
+  #sig-title{font-size:clamp(33px,min(10.5vw,5.8svh),56px);margin:.28em 0 .32em}
+  .cover-copy p{font-size:clamp(12px,3.45vw,15px);letter-spacing:.055em}
+  #sig-stage{display:none}
+  .sig-line{font-size:12px;gap:8px}
+  #sig-skip span{margin:0}
+}
+@media(max-width:460px){
+  nav a,nav a:first-child,nav a:last-child,.cover nav a,.cover nav a:first-child,.cover nav a:last-child{
+    flex-direction:column;justify-content:center;gap:3px
+  }
+  nav a span,.cover nav a span{font-size:10px}
+  .cover nav a+a:before{height:32%}
+  .cover .external{gap:10px}
+  .cover .byline{padding-left:10px}
+  .plain,.external .repo{font-size:11px}
+  .sig-line,.credits,.credits span{font-size:11px;letter-spacing:0}
+  .intro{margin:14px 0}
+  #metrics dt{font-size:11px}
+  #metrics dd{font-size:16px}
+  .eyebrow{font-size:11px}
+}
+@media(max-height:530px) and (orientation:landscape){
+  :root{--mast:56px;--folio:58px;--sheet:max(320px,100svh)}
+  .cover .plate,#sig-field{width:53%;height:100%;left:auto;right:0;top:0}
+  #sig-title{font-size:min(5.4vw,10svh)}
+  .cover-copy p{font-size:11px}
+  .edition{font-size:10px}
+}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+}
+/* 21B · 图版共用刊头与印刷色，统计数字沿用 01 的图注字号。 */
+#scene{
+  --teal:var(--aqua);--muted:var(--ash);--line:var(--rule);--ink:var(--paper);--pale:#332c2a;
+  color:var(--paper)
+}
+/* 22 · 纸面和墨晕叠在图版上，导出的数据图保持干净。 */
+body:not(.cover):after,.cover:has(.plate canvas[data-drawn]):after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:40;
+  background:
+    radial-gradient(ellipse at 13% 24%,#e49c4910,transparent 54%),
+    radial-gradient(ellipse at 87% 84%,#bd70430d,transparent 44%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 156 156' width='156' height='156' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.055' d='M0 0H156V156H0Z'/%3E%3C/svg%3E")
+}
+.brand small,.credits span,#metrics dd:not(.rolling){color:var(--gold)}
+header .plain:hover,.repo:hover,nav a:hover,footer a:hover{text-decoration:underline;text-underline-offset:6px}
+@media(forced-colors:active){body:after,#folio{display:none!important}}
+  </style>
 </head>
 <body>
   <script>
@@ -163,7 +411,7 @@
     <div class="prose">
       <p>这张图谱展示肺腺癌肿瘤与远端正常肺的细胞组成。GSE131907 共 16 位患者、26 份样本，质控后保留 96,699 个细胞。图谱采用 30 个主成分、Harmony 校正与 Leiden 0.8 聚类。</p>
       <h3>如何读这六个视图</h3>
-      <p><b>证据分级</b> 汇总 42 条结论与 19 条阴性记录，按证据覆盖范围分级。「只看新增」筛选 30A 至 32C 的补充结果。跨癌种比较使用单独的四组分口径，不能和全图谱 16 类效应直接换算。</p>
+      <p><b>证据分级</b> 汇总 45 条结论与 22 条阴性记录，按证据覆盖范围分级。「只看新增」筛选 34A 至 34C 的结论或对应阴性记录。跨癌种表按四组分计算 ΔCLR，不能与全图谱 16 类效应或原始占比直接换算。</p>
       <p><b>UMAP</b> 中每个点代表一个细胞，邻近表示转录特征相似。簇 3 混有 NK 与细胞毒 T，簇 5 的肿瘤上皮身份需验证。簇 23–25 的 104 个细胞单列待复核。</p>
       <p><b>组成对比</b> 以 10 对手术样本为单位，比较捕获细胞的相对比例。7 项变化通过校正且在两套敏感性分析中同向。配对线只连接两侧汇总中位数。相对占比下降不能推出绝对细胞数减少。</p>
       <p><b>基因查询</b> 显示每万 UMI 归一化后取 log1p 的表达。检出指原始 UMI 大于零，均值包含零值。未检出也可能受测序深度影响。</p>
@@ -191,7 +439,7 @@
   <script>
     // 在首绘前判定，直达和复访不闪幕。即使主脚本或数据尚在路上，也能跳过。
     (function (box) {
-      const key='fushiproj.signature.33';
+      const key='fushiproj.signature.35a';
       try {
         if (!box.showModal || localStorage.getItem(key)) return;
         localStorage.setItem(key,'1');
@@ -215,6 +463,6 @@
     })(document.getElementById('signature'));
   </script>
   <!-- 预载的脚本在所需节点就绪后立即执行。 -->
-  <script src="app.js?v=33"></script>
+  <script src="app.js?v=35a"></script>
 </body>
 </html>

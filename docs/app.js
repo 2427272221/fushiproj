@@ -94,16 +94,27 @@ function installRouteLinks(){
 const narrativeRoot=$('#narrative'),narrativeCanvas=$('#narrative-canvas');
 const narrativeReduced=matchMedia('(prefers-reduced-motion: reduce)');
 let narrativeController,narrativeModulePromise,narrativeStylePromise;
-// 首次打开图版时才加载其样式。等待样式和数据都就绪后再按视口绘图。
+// 封面不下载图版样式。并行获取两份样式，等待两者就绪后再测量画布。
 let viewStyles;
 function loadViewStyles(){
-  return viewStyles??=new Promise((resolve,reject)=>{
+  if(viewStyles)return viewStyles;
+  const theme=$('#atlas-theme');
+  const links=['style.css?v=35a','views.css?v=35a'].map(href=>{
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='views.css?v=33';
-    link.onload=resolve;
-    link.onerror=()=>{link.remove();viewStyles=null;reject(Error('图版样式加载失败'))};
-    document.querySelector('link[rel=stylesheet]').after(link);
+    link.rel='stylesheet';link.href=href;
+    return link;
   });
+  viewStyles=Promise.all(links.map((link,i)=>new Promise((resolve,reject)=>{
+    link.onload=resolve;
+    link.onerror=()=>reject(Error('图版样式加载失败'));
+    if(i===0)theme.before(link);
+    else theme.after(link);
+  }))).catch(error=>{
+    links.forEach(link=>link.remove());
+    viewStyles=null;
+    throw error;
+  });
+  return viewStyles;
 }
 const isDirectEntry=()=>Boolean((location.search||location.hash)&&!presentMode());
 function applyPresentation(){
@@ -115,14 +126,14 @@ function loadNarrativeStyles(){
   if(narrativeStylePromise)return narrativeStylePromise;
   narrativeStylePromise=new Promise(resolve=>{
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='narrative.css?v=33';link.dataset.narrativeStyle='1';
+    link.rel='stylesheet';link.href='narrative.css?v=35a';link.dataset.narrativeStyle='1';
     link.onload=link.onerror=resolve;
     document.head.append(link);
   });
   return narrativeStylePromise;
 }
 async function getNarrativeController(){
-  narrativeModulePromise??=import('./narrative.js?v=33');
+  narrativeModulePromise??=import('./narrative.js?v=35a');
   const [{createNarrativeController}]=await Promise.all([narrativeModulePromise,loadNarrativeStyles()]);
   narrativeController??=createNarrativeController({root:narrativeRoot,canvas:narrativeCanvas,cells,colors:starTypes,anchors:anchorsCached('cluster'),reduced:narrativeReduced,presentMode,isDirectEntry});
   return narrativeController;
@@ -175,6 +186,34 @@ function getRamp(){
   });
 }
 const scaleKey = (title,max,low='0')=>`<div class="scale"><span>${title}</span><div><small>${low}</small><em></em><small>${max}</small></div></div>`;
+// 35A · 源码见 scripts/35a_raster.wat。内联编译结果，不增加首屏网络请求。
+// WebAssembly 不可用或内存不足时沿用原来的解码和绘制路径。
+const rasterCode='AGFzbQEAAAABJARgA39/fwF/YAN/f3wAYAR/fHx8AXxgC39/f39/fHx8fHx8AAMGBQAAAQIDBQMBAAEHGgMGbWVtb3J5AgAGZGVjb2RlAAAEZHJhdwAECu4EBcwBAQd/IAIgAEEIbGohCANAQQIgA2wvAQAhBEECIAMgAGpsLwEAIQUgA0EEIABsai0AACEGIAJBBCADbGohByAHIAS4RAAAAADg/+9Ao7Y4AgAgB0EEIABsakQAAAAAAADwPyAFuEQAAAAA4P/vQKOhtjgCACAIIANqIQcgByAGQR9xOgAAIAcgAGogBkEFdjoAACAHQQIgAGxqIAEgBkEfcWotAAA6AAAgBkEfIAkgBCAFQRB0cnNsaiEJIANBAWohAyADIABJDQALIAkLLQAgAEH/gfwHcSEAIAFB/4H8B3EhAUH/gfwHIABBCHQgASAAayACbGpBCHZxCzkBAn8gACgCACEDRAAAAAAAAHBAIAKkqyEEIAAgAyABIAQQASADQQh2IAFBCHYgBBABQQh0cjYCAAsbACABIAIgACoCALuioCADokQAAAAAAADgP6ELmQIDBH8GfAJ/IANBBGwhDgNAAkBBBCALbCAFIAcgCRADIQ9BBCALIABqbCAGIAggCRADIRAgD0QAAAAAAAAAAGMNACAQRAAAAAAAAAAAYw0AIA+rIRUgEKshFiAVIANBAWtPDQAgFiAEQQFrTw0AIAIgFUEEbCAWIA5samohDCAPIBW4oSERIBAgFrihIRIgAUEEIAsgAEEIbGotAABsaigCACENIApEAAAAAAAA8D8gEqGiIRMgCiASoiEUIAwgDSATRAAAAAAAAPA/IBGhohACIAxBBGogDSATIBGiEAIgDCAOaiEMIAwgDSAURAAAAAAAAPA/IBGhohACIAxBBGogDSAUIBGiEAILIAtBAWohCyALIABJDQALCw==';
+let raster;
+try{
+  const bytes=Uint8Array.from(atob(rasterCode),c=>c.charCodeAt(0));
+  raster=new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
+}catch{raster=null}
+function scratch(bytes){
+  const memory=raster.memory;
+  const extra=bytes-memory.buffer.byteLength;
+  if(extra>0)memory.grow(Math.ceil(extra/65536));
+  return memory.buffer;
+}
+function decodeCells(raw,types,n,x,y,cluster,origin,type){
+  const map=raw.byteLength,dst=(map+32+3)&~3;
+  const buf=scratch(dst+11*n);
+  new Uint8Array(buf,0,map).set(new Uint8Array(raw));
+  new Uint8Array(buf,map,32).fill(0).set(types);
+  const stamp=raster.decode(n,map,dst);
+  // 拷出持久数据。后续画布复用同一段临时内存，扩容不会使坐标失效。
+  x.set(new Float32Array(buf,dst,n));
+  y.set(new Float32Array(buf,dst+4*n,n));
+  cluster.set(new Uint8Array(buf,dst+8*n,n));
+  origin.set(new Uint8Array(buf,dst+9*n,n));
+  type.set(new Uint8Array(buf,dst+10*n,n));
+  return stamp;
+}
 let atlas, cells, graph, sequence=0;
 const initial = atlasStart.then(([a,raw])=>{
   const n=a.n;
@@ -185,12 +224,22 @@ const initial = atlasStart.then(([a,raw])=>{
   // 解码时同时计算坐标和分组的校验值，只用于判断标签位置缓存是否适用。
   let stamp=0;
   const types=Uint8Array.from(a.clusters,d=>d.type<0?16:d.type);
-  // 一次解码，坐标保留原来的归一化顺序与 Float32 精度。
-  for(let i=0;i<n;i++){
-    const c=flag[i]&31,u=xy[i],v=xy[n+i];
-    cluster[i]=c;origin[i]=flag[i]>>5;type[i]=types[c];
-    x[i]=u/65535;y[i]=1-v/65535;
-    stamp=(Math.imul(stamp^u^(v<<16),31)+flag[i])|0;
+  // 仅在小端、5 字节分片的正常输入上启用加速。
+  let decoded=false;
+  if(raster&&n>0&&types.length<=32&&new Uint8Array(new Uint16Array([1]).buffer)[0]===1){
+    try{
+      stamp=decodeCells(raw,types,n,x,y,cluster,origin,type);
+      decoded=true;
+    }catch{raster=null}
+  }else raster=null;
+  if(!decoded){
+    // 一次解码，坐标保留原来的归一化顺序与 Float32 精度。
+    for(let i=0;i<n;i++){
+      const c=flag[i]&31,u=xy[i],v=xy[n+i];
+      cluster[i]=c;origin[i]=flag[i]>>5;type[i]=types[c];
+      x[i]=u/65535;y[i]=1-v/65535;
+      stamp=(Math.imul(stamp^u^(v<<16),31)+flag[i])|0;
+    }
   }
   const aspect=a.span[0]/a.span[1];
   // 图例只需 26 个簇的已知总数，切换时不再扫描全体细胞。
@@ -238,8 +287,25 @@ function drawStars(ctx,d,groups,palette,ratio,l,t,sx,sy,focus,overlay=false){
   const pack=rgb=>new Uint32Array(new Uint8Array([rgb>>16,rgb>>8,rgb,255]).buffer)[0];
   const rgb=palette.map(hex=>pack(parseInt(hex.slice(1),16)));
   const muted=pack(0x55525d),bright=focus!=null;
-  if(!overlay)words.fill(pack(0x1b1a21));
   const power=256*Math.min(2,Math.max(1.06,sy*ratio/475))*(bright?1.55:1);
+  // 封面及无选中项的星图走同一混色公式。选中、悬停和叠加仍用下方 JS。
+  if(raster&&!bright&&!overlay&&d.n>0){
+    try{
+      const n=d.n,pal=(9*n+3)&~3,offset=pal+256*4;
+      const buf=scratch(offset+words.byteLength);
+      new Float32Array(buf,0,n).set(d.x);
+      new Float32Array(buf,4*n,n).set(d.y);
+      new Uint8Array(buf,8*n,n).set(groups);
+      new Uint32Array(buf,pal,256).fill(0).set(rgb);
+      const image=new Uint32Array(buf,offset,words.length);
+      image.fill(pack(0x1b1a21));
+      raster.draw(n,pal,offset,w,h,l,t,sx,sy,ratio,power);
+      words.set(image);
+      ctx.putImageData(img,0,0);
+      return;
+    }catch{raster=null}
+  }
+  if(!overlay)words.fill(pack(0x1b1a21));
   const rb=0x00ff00ff,ga=0xff00ff00;
   // 两组通道共用同一权重。对每组计算 256 × 旧值 + 权重 × (新值 − 旧值)，最后取高字节。
   function put(k,r,g,a){
@@ -953,17 +1019,17 @@ function showGene({projection,g,upper,idx,symbol,search,showTitle}){
 }
 // 弦图只在首次进入时下载，首页不加载通路数据和绘图逻辑。
 async function chordView(state){
-  const {showChord}=await import('./chord.js?v=33');
+  const {showChord}=await import('./chord.js?v=35a');
   return ()=>showChord(state);
 }
 // 在路由完成序号检查后再操作 DOM，快速切页时不覆盖新视图。
 async function evidenceView(){
-  const {prepareEvidence}=await import('./evidence.js?v=33');
+  const {prepareEvidence}=await import('./evidence.js?v=35a');
   return prepareEvidence({scene,note,heading,safe,routeHref});
 }
 async function spaceView(state,seq) {
   const [{showSpace},raw,projection]=await Promise.all([
-    import('./space.js?v=33'),get('spots.bin'),state.gene?loadGeneProjection(state.gene,seq,true):null
+    import('./space.js?v=35a'),get('spots.bin'),state.gene?loadGeneProjection(state.gene,seq,true):null
   ]);
   if(seq!==sequence)return;
   return ()=>showSpace(raw,projection,state);
