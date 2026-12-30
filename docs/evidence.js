@@ -1,9 +1,10 @@
-// 30C 仅在进入证据视图时加载。分级沿用 28A，跨队列数值沿用 26B 的四组分分析。
+// 仅在进入证据视图时加载。保留 28A 原编号和 26B 的四组分对照。
+const additions=new Set(['30A','30B','31A','31B','32A','32B','32C']);
 let resources;
 function style(){
   const link=document.createElement('link');
   link.rel='stylesheet';
-  link.href=new URL('./evidence.css?v=30c',import.meta.url);
+  link.href=new URL('./evidence.css?v=33',import.meta.url);
   return new Promise((resolve,reject)=>{
     link.onload=resolve;
     link.onerror=()=>{link.remove();reject(Error('证据页样式加载失败'))};
@@ -12,13 +13,15 @@ function style(){
 }
 export async function prepareEvidence(ui){
   resources??=Promise.all([
-    fetch(new URL('./evidence.json?v=30c',import.meta.url)).then(r=>{
+    fetch(new URL('./evidence.json?v=33',import.meta.url)).then(r=>{
       if(!r.ok)throw Error('证据表加载失败');
       return r.json();
     }),style()
   ]).catch(e=>{resources=null;throw e});
   const [data]=await resources;
-  if(data.claims.length!==35||data.negatives.length!==12||data.comparison.length!==9)throw Error('证据表不完整');
+  const ids=new Set(data.claims.map(r=>r.id));
+  if(ids.size!==42||data.claims.length!==ids.size||data.negatives.length!==19||data.comparison.length!==9||
+     data.negatives.some(r=>r.id.split(' ').some(id=>!ids.has(id))))throw Error('证据表不完整');
   return ()=>show(ui,data);
 }
 
@@ -30,11 +33,14 @@ const grades=[
 const sections=[['claims','结论分级'],['negative','阴性结果'],['cross','跨癌种对照']];
 const destinations={
   E03:'atlas',E04:'atlas',E05:'compare',E06:'compare',E08:'chord',E09:'chord',
-  E10:'space',E11:'space',E13:'compare',E15:'gene',E22:'chord',E23:'atlas',E27:'compare',E33:'space'
+  E10:'space',E11:'space',E13:'compare',E15:'gene',E22:'chord',E23:'atlas',E27:'compare',E33:'space',
+  E36:'compare',E37:'chord',E38:'compare',E39:'atlas',E40:'space',E41:'chord'
 };
+const followUp={E05:'E36',E09:'E37',E18:'E38',E23:'E39',E10:'E40',E33:'E40',E22:'E41',E25:'E42'};
 const destinationLabels={atlas:'图谱',compare:'组成',chord:'通讯',space:'空间',gene:'基因'};
 function show({scene,note,heading,safe,routeHref},{claims,negatives,comparison}){
-  heading('证据分级','证据总览　/　28A · 26B',[['结论',35],['阴性记录',12],['对照队列',3]]);
+  const recentIds=new Set(claims.filter(r=>additions.has(r.tasks)).map(r=>r.id));
+  heading('证据分级','证据总览　/　更新至 32C',[['结论',claims.length],['阴性记录',negatives.length],['对照队列',3]]);
   note.textContent='分级反映证据覆盖范围。相对占比下降不能推出绝对细胞数减少。同一队列的重复分析不增加独立样本数。';
   const gradeButtons=grades.map(([id,label,description])=>`
     <button type="button" class="ev-grade" data-grade="${id}" aria-pressed="false">
@@ -44,19 +50,21 @@ function show({scene,note,heading,safe,routeHref},{claims,negatives,comparison})
   const rows=claims.map(r=>{
     const view=destinations[r.id];
     const link=view?`<a href="${safe(routeHref({view}))}">查看${destinationLabels[view]}视图 ↗</a>`:'';
+    const next=followUp[r.id];
     return `<details class="ev-entry" id="ev-${r.id}" data-tier="${r.grade}" ${r.id==='E01'?'open':''}>
       <summary><span>${r.id}</span><b>${r.grade}</b><strong>${safe(r.claim)}</strong><small>${safe(r.layer)}</small></summary>
       <div class="ev-body">
         <p><b>观察</b>${safe(r.evidence)}</p>
         <p><b>边界</b>${safe(r.boundary)}</p>
-        <div>任务 ${safe(r.tasks)} ${link} ${r.id==='E20'?'（历史计时仅涵盖 24A 与其基线）':''}</div>
+        <div>任务 ${safe(r.tasks)} ${link} ${r.id==='E20'?'（历史计时仅涵盖 24A 与其基线）':''}
+          ${next?`<button type="button" data-ref="${next}">后续复核 ${next} ↗</button>`:''}</div>
       </div>
     </details>`;
   }).join('');
   const negative=[...new Set(negatives.map(r=>r.type))].map(type=>{
     const group=negatives.filter(r=>r.type===type);
     return `<section class="ev-neg"><h3>${safe(type)} <small>${group.length} 条</small></h3>
-      <div>${group.map(r=>`<article>
+      <div>${group.map(r=>`<article ${r.id.split(' ').some(id=>recentIds.has(id))?'data-new':''}>
         <h4>${safe(r.test)}</h4>
         <p>${safe(r.result)}</p>
         <p><b>可解读为</b>${safe(r.means)}</p>
@@ -67,10 +75,12 @@ function show({scene,note,heading,safe,routeHref},{claims,negatives,comparison})
   scene.innerHTML=`<div class="ev">
     <div class="ev-index" role="group" aria-label="证据章节">
       ${sections.map(([key,label],i)=>`<button type="button" data-part="${key}" aria-controls="ev-${key}" aria-pressed="${i===0}">${label}</button>`).join('')}
+      <button type="button" data-recent aria-pressed="false" aria-controls="ev-claims ev-negative">只看新增</button>
     </div>
     <section id="ev-claims">
       <h2>两批肺腺癌样本中，Treg 和 B 谱系相对富集，NK 相对减少。</h2>
-      <p class="ev-lead">单细胞结果跨队列同向。组织 RNA 与蛋白还支持细胞毒相关信号偏低。巨噬细胞产生的 IL-10 能否经 Treg 削弱 NK 杀伤，仍待功能实验检验。</p>
+      <p class="ev-lead">组织 RNA 与蛋白也支持细胞毒相关信号偏低。巨噬细胞产生的 IL-10 能否经 Treg 削弱 NK 杀伤，仍待功能实验检验。</p>
+      <p class="ev-update"><b>新增 ${recentIds.size} 条</b>第二张切片未复现巨噬与 Treg 共定位的强度。治疗前七基因分数未显示应答区分力。</p>
       <div class="ev-grades" role="group" aria-label="按等级筛选">${gradeButtons}</div>
       <div class="ev-tools">
         <label>查找结论<input type="search" placeholder="编号、基因或关键词" autocomplete="off"></label>
@@ -82,7 +92,7 @@ function show({scene,note,heading,safe,routeHref},{claims,negatives,comparison})
     </section>
     <section id="ev-negative" hidden>
       <h2>哪些问题仍没有答案？</h2>
-      <p class="ev-lead">未过门槛、区间跨零和缺少可判定的序列，含义各不相同。每项可回看相关结论。首绘记录仅指 24A 的历史对照。</p>
+      <p class="ev-lead">未过统计门槛、未复现、测量不足与无法区分混杂因素，各有不同的推断边界。每项可回看对应结论。首绘记录仅指 24A 的历史对照。</p>
       ${negative}
     </section>
     <section id="ev-cross" hidden>
@@ -97,25 +107,42 @@ function show({scene,note,heading,safe,routeHref},{claims,negatives,comparison})
       <button type="button" data-ref="E13">回看 E13 · 肺腺癌复现 ↗</button>
       <button type="button" data-ref="E30">回看 E30 · 部分泛化 ↗</button>
     </section>
-    <div class="ev-end"><span>28A　证据分级与阴性记录　/　26B　跨癌种对照</span><button type="button" data-top>返回章节目录 ↑</button></div>
+    <div class="ev-end"><span>28A 分级口径　/　26B 跨癌种对照　/　30A–32C 补充复核</span><button type="button" data-top>返回章节目录 ↑</button></div>
   </div>`;
   const root=scene.querySelector('.ev');
   const all=q=>[...root.querySelectorAll(q)];
   const input=root.querySelector('input'),entries=all('.ev-entry');
-  let grade='';
+  const recent=root.querySelector('[data-recent]');
+  let grade='',latest=false;
   function filter(){
     const term=input.value.trim().toLowerCase();
     let n=0;
     all('[data-grade]').forEach(b=>b.setAttribute('aria-pressed',String(grade===b.dataset.grade)));
     entries.forEach((el,i)=>{
       const r=claims[i];
-      el.hidden=Boolean((grade&&r.grade!==grade)||!Object.values(r).join(' ').toLowerCase().includes(term));
+      el.hidden=Boolean((latest&&!recentIds.has(r.id))||(grade&&r.grade!==grade)||!Object.values(r).join(' ').toLowerCase().includes(term));
       if(!el.hidden)n++;
     });
-    root.querySelector('[role=status]').textContent=`${n} / 35 条`;
+    root.querySelector('[role=status]').textContent=`${n} / ${claims.length} 条`;
     root.querySelector('[data-empty]').hidden=n!==0;
   }
+  // 仅按本批编号切换两组记录，不写 URL，也不把跨癌种表当成新增结果。
+  function setRecent(on){
+    latest=on;
+    recent.setAttribute('aria-pressed',String(on));
+    for(const group of all('.ev-neg')){
+      let n=0;
+      for(const card of group.querySelectorAll('article')){
+        card.hidden=on&&!card.hasAttribute('data-new');
+        if(!card.hidden)n++;
+      }
+      group.hidden=n===0;
+      group.querySelector('small').textContent=n+' 条';
+    }
+    filter();
+  }
   function section(key){
+    recent.hidden=key==='cross';
     for(const el of all('[data-part]')){
       const active=el.dataset.part===key;
       el.setAttribute('aria-pressed',String(active));
@@ -128,9 +155,13 @@ function show({scene,note,heading,safe,routeHref},{claims,negatives,comparison})
     if(!b)return;
     const {grade:g,part,ref}=b.dataset;
     if(part)section(part);
+    if(b===recent){
+      grade=input.value='';
+      setRecent(!latest);
+    }
     if(g){grade=grade===g?'':g;filter()}
     if(ref||b.hasAttribute('data-clear')){
-      grade=input.value='';filter();
+      grade=input.value='';setRecent(false);
       if(ref){
         section('claims');
         const el=root.querySelector('#ev-'+ref);

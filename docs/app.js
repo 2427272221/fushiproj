@@ -94,6 +94,17 @@ function installRouteLinks(){
 const narrativeRoot=$('#narrative'),narrativeCanvas=$('#narrative-canvas');
 const narrativeReduced=matchMedia('(prefers-reduced-motion: reduce)');
 let narrativeController,narrativeModulePromise,narrativeStylePromise;
+// 首次打开图版时才加载其样式。等待样式和数据都就绪后再按视口绘图。
+let viewStyles;
+function loadViewStyles(){
+  return viewStyles??=new Promise((resolve,reject)=>{
+    const link=document.createElement('link');
+    link.rel='stylesheet';link.href='views.css?v=33';
+    link.onload=resolve;
+    link.onerror=()=>{link.remove();viewStyles=null;reject(Error('图版样式加载失败'))};
+    document.querySelector('link[rel=stylesheet]').after(link);
+  });
+}
 const isDirectEntry=()=>Boolean((location.search||location.hash)&&!presentMode());
 function applyPresentation(){
   document.body.classList.toggle('present',presentMode());
@@ -104,14 +115,14 @@ function loadNarrativeStyles(){
   if(narrativeStylePromise)return narrativeStylePromise;
   narrativeStylePromise=new Promise(resolve=>{
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href='narrative.css?v=30c';link.dataset.narrativeStyle='1';
+    link.rel='stylesheet';link.href='narrative.css?v=33';link.dataset.narrativeStyle='1';
     link.onload=link.onerror=resolve;
     document.head.append(link);
   });
   return narrativeStylePromise;
 }
 async function getNarrativeController(){
-  narrativeModulePromise??=import('./narrative.js?v=30c');
+  narrativeModulePromise??=import('./narrative.js?v=33');
   const [{createNarrativeController}]=await Promise.all([narrativeModulePromise,loadNarrativeStyles()]);
   narrativeController??=createNarrativeController({root:narrativeRoot,canvas:narrativeCanvas,cells,colors:starTypes,anchors:anchorsCached('cluster'),reduced:narrativeReduced,presentMode,isDirectEntry});
   return narrativeController;
@@ -230,10 +241,12 @@ function drawStars(ctx,d,groups,palette,ratio,l,t,sx,sy,focus,overlay=false){
   if(!overlay)words.fill(pack(0x1b1a21));
   const power=256*Math.min(2,Math.max(1.06,sy*ratio/475))*(bright?1.55:1);
   const rb=0x00ff00ff,ga=0xff00ff00;
-  function put(k,color,a){
-    const f=Math.min(256,a|0),old=words[k],inv=256-f;
-    words[k]=((((color&rb)*f+(old&rb)*inv)>>>8)&rb) |
-      (((color>>>8&rb)*f+(old>>>8&rb)*inv)&ga);
+  // 两组通道共用同一权重。对每组计算 256 × 旧值 + 权重 × (新值 − 旧值)，最后取高字节。
+  function put(k,r,g,a){
+    const f=Math.min(256,a|0),old=words[k];
+    const u=old&rb,v=old>>>8&rb;
+    words[k]=(((u<<8)+Math.imul(r-u,f))>>>8&rb) |
+      (((v<<8)+Math.imul(g-v,f))&ga);
   }
   for(let i=0;i<d.n;i++){
     const group=groups[i],dim=bright&&group!==focus;
@@ -243,8 +256,9 @@ function drawStars(ctx,d,groups,palette,ratio,l,t,sx,sy,focus,overlay=false){
     const a=x|0,b=y|0,u=x-a,v=y-b,p=a+w*b;
     const color=dim?muted:rgb[group],weight=dim?82:power;
     const lo=weight*(1-v),hi=weight*v;
-    put(p,color,lo*(1-u));put(p+1,color,lo*u);
-    put(p+w,color,hi*(1-u));put(p+w+1,color,hi*u);
+    const r=color&rb,g=color>>>8&rb;
+    put(p,r,g,lo*(1-u));put(p+1,r,g,lo*u);
+    put(p+w,r,g,hi*(1-u));put(p+w+1,r,g,hi*u);
   }
   ctx.putImageData(img,0,0);
 }
@@ -937,109 +951,23 @@ function showGene({projection,g,upper,idx,symbol,search,showTitle}){
     requestAnimationFrame(()=>scrambleEntrance(symbolTitle));
   }
 }
-function decodeSpots(raw) {
-  const n=3858;
-  if(raw.byteLength!==n*69)throw Error('空间分片长度异常');
-  const x=new Uint16Array(raw,0,n),y=new Uint16Array(raw,2*n,n);
-  const minX=Math.min(...x),minY=Math.min(...y);
-  const w=Math.max(...x)-minX,h=Math.max(...y)-minY;
-  const tls=new Uint8Array(raw,68*n,n);
-  const region=Array.from(tls.keys()).filter(i=>tls[i]===1);
-  const pitch=Math.min(...Array.from(x,(_,i)=>i?Math.hypot(x[i]-x[0],y[i]-y[0]):Infinity));
-  return {n,aspect:w/h,x:Float32Array.from(x,u=>(u-minX)/w),y:Float32Array.from(y,v=>(v-minY)/h),
-          weights:new Float32Array(raw,n*4,n*16),region,tls,pitch:pitch/w};
-}
 // 弦图只在首次进入时下载，首页不加载通路数据和绘图逻辑。
 async function chordView(state){
-  const {showChord}=await import('./chord.js?v=30c');
+  const {showChord}=await import('./chord.js?v=33');
   return ()=>showChord(state);
 }
 // 在路由完成序号检查后再操作 DOM，快速切页时不覆盖新视图。
 async function evidenceView(){
-  const {prepareEvidence}=await import('./evidence.js?v=30c');
+  const {prepareEvidence}=await import('./evidence.js?v=33');
   return prepareEvidence({scene,note,heading,safe,routeHref});
 }
 async function spaceView(state,seq) {
-  const [raw,projection]=await Promise.all([get('spots.bin'),state.gene?loadGeneProjection(state.gene,seq,true):null]);
+  const [{showSpace},raw,projection]=await Promise.all([
+    import('./space.js?v=33'),get('spots.bin'),state.gene?loadGeneProjection(state.gene,seq,true):null
+  ]);
   if(seq!==sequence)return;
   return ()=>showSpace(raw,projection,state);
 }
-function showSpace(raw,projection,state){
-  const d=decodeSpots(raw);
-  // 每个大类先汇总检出数和细胞数。没有显式选择时，定位检出率最高的已注释大类。
-  // 切片只有 Tangram 权重。保留各 spot 原值，不把参考队列的检出率当作空间表达。
-  const byType=atlas.types.map(()=>({hits:0,n:0}));
-  for(const r of projection?.stats||[]){
-    const c=atlas.clusters[r.i];
-    if(c.type<0)continue;
-    byType[c.type].hits+=r.n;
-    byType[c.type].n+=c.n;
-  }
-  const rates=byType.map(r=>r.n?r.hits/r.n:0);
-  const highest=Math.max(...rates);
-  const manual=state.type!=null&&state.type<atlas.types.length;
-  const pending=state.type===16||(state.cluster!=null&&!manual);
-  const current=manual?state.type:highest?rates.indexOf(highest):4;
-  const w=d.weights.subarray(current*d.n,(current+1)*d.n);
-  const max=Math.max(...w);
-  const groups=Uint8Array.from(w,v=>Math.round(255*v/max));
-  heading('空间权重图','10x Visium　/　肺鳞癌切片',[['组织内 spot','3,858'],['细胞大类','16'],['候选区 spot','142']]);
-  const picker=`<label class="pick"><span>细胞类型</span><select aria-label="细胞类型">${atlas.types.map((s,i)=>`<option value="${i}" ${i===current?'selected':''}>${s}</option>`).join('')}</select></label>`;
-  let geneChip='';
-  if(projection?.stats.length){
-    const {hits,n}=byType[current];
-    const reason=manual?'':highest?'已定位到参考检出率最高的大类。':'已注释大类均未检出。';
-    geneChip='<div class="linked-rate"><a class="link sync-badge" href="'+routeHref({view:'gene'})+'">'+safe(projection.symbol)+' · '+shortTypes[current]+' 检出率 '+pct(hits,n)+' →</a>'+
-      '<p class="quiet">单细胞参考中检出 '+fmt(hits)+' / '+fmt(n)+'。'+reason+'颜色表示该类模型权重。此页不提供逐点基因表达。</p></div>';
-  }else if(projection)geneChip='<p class="quiet">未找到该基因，显示模型权重。</p>';
-  if(pending)geneChip='<p class="quiet">待复核细胞没有对应的空间权重。当前展示'+shortTypes[current]+'，可切换大类。</p>'+geneChip;
-  scene.innerHTML=plotShell(picker+'<div class="actions">'+sw('TLS 候选区')+tool('save','下载空间图')+'</div>',
-    `<div class="sideTitle"><h2>区域解读</h2><span class="badge amber">跨病理探索</span></div>
-    <div class="inside explore">
-    <div><p class="overline">${dot('#cc6318')}B 谱系聚集区</p>
-    <h2>未成熟 TLS 候选</h2>
-    <p>以肺腺癌为参考，探索独立肺鳞癌切片。按 B 谱系权重前 10% 的点，标出六邻接下最大的连通区域。切换细胞类型时，候选边界保持固定。</p>
-    <div class="summary"><div><strong>142</strong>区内 spot</div><div><strong>100</strong>检出 CD79A</div></div></div>
-    <div>${geneChip}<h3>${atlas.types[current]} · 平均权重</h3>
-    ${[true,false].map(inside=>{
-      const a=w.filter((_,i)=>Boolean(d.tls[i])===inside),v=a.reduce((s,t)=>s+t,0)/a.length;
-      return `<div class="avg"><span>${inside?'区内':'区外'}</span><span class="track"><i style="width:${100*v/max}%"></i></span><b>${v.toFixed(4)}</b></div>`;
-    }).join('')}
-    <p class="quiet">条长以全片该类的单点最大权重为上限。模型权重无法直接换算成细胞比例。</p>
-    <a class="link" target="_blank" rel="noopener" href="https://github.com/2427272221/fushiproj/blob/main/notes/13_tls_ilc.md">核对 TLS 证据 ${icon('external')}</a></div></div>`,'spatial');
-  $('.pick select').onchange=e=>commitRoute({view:'space',cluster:null,type:+e.target.value,mode:'type',origin:null});
-  $('.axes').remove();
-  $('.caption').innerHTML=scaleKey('模型权重',max.toFixed(3))+'<span id="tlsKey"><i class="ring"></i> TLS 候选区</span>';
-  note.innerHTML=icon('info')+'<span>肺腺癌参考投影至一张独立肺鳞癌切片，采用 Tangram 验证模型。仅探索空间定位，无法验证肺腺癌配对差异或确诊三级淋巴结构（TLS）。</span>';
-  const instruction='悬停或点按 spot 查看权重';
-  $('.spatial .plot').insertAdjacentHTML('beforebegin',`<div class="lens-bar">
-    <b>3× 放大镜</b><span id="spot-info" role="status">${instruction}</span>
-    <button class="link" id="locate-tls">定位候选区</button></div>`);
-  const glass=$('.spatial .bubble');
-  glass.classList.add('loupe');
-  glass.innerHTML='<canvas aria-hidden="true"></canvas>';
-  glass.insertAdjacentHTML('afterend','<i class="spot-target" hidden></i>');
-  const opts={space:true,kind:'space',desc:atlas.types[current]+' · 空间权重',foot:'肺鳞癌 · 跨病理探索 · 0 – '+max.toFixed(3),
-    tls:true,groups,hint:instruction,tip:i=>`权重 <b>${w[i].toFixed(4)}</b> · ${d.tls[i]?'TLS 候选区内':'TLS 候选区外'}`};
-  graph=new Scatter(d,opts);
-  const locate=$('#locate-tls');
-  // 取离候选区几何中心最近的实际 spot。手动定位时复位视窗，不用插值构造权重。
-  locate.onclick=()=>{
-    const mean=v=>d.region.reduce((s,i)=>s+v[i],0)/d.region.length;
-    const x=mean(d.x),y=mean(d.y);
-    const dist=i=>Math.hypot((d.x[i]-x)*d.aspect,d.y[i]-y);
-    const spot=d.region.reduce((a,b)=>dist(a)<dist(b)?a:b);
-    graph.reset();
-    const currentGraph=graph;
-    requestAnimationFrame(()=>{if(graph===currentGraph&&opts.tls)graph.inspectSpot(spot)});
-  };
-  $('.switch input').onchange=e=>{
-    opts.tls=e.target.checked;
-    $('#tlsKey').hidden=locate.hidden=!opts.tls;
-    graph.schedule();
-  };
-}
-
 // 每条线连接该类两侧的汇总中位数。配对差值及其区间从配对统计表单独读取。
 async function compareView(state,seq) {
   const data=await get('effects.json');
@@ -1214,7 +1142,8 @@ async function route(){
     else scene.innerHTML=status;
   },180);
   try {
-    await initial;
+    if(cover)await initial;
+    else await Promise.all([initial,loadViewStyles()]);
     if(seq!==sequence)return;
     const linked=linkedState(state);
     const paint=await ({atlas:atlasView,gene:geneView,space:spaceView,compare:compareView,chord:chordView,evidence:evidenceView})[page](linked,seq);

@@ -9,8 +9,8 @@
   <title>肺腺癌图谱 · LUAD Atlas</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <!-- 先调度脚本和样式，让解析与较大的坐标分片传输并行。 -->
-  <link rel="preload" as="script" fetchpriority="high" href="app.js?v=30c">
-  <link rel="preload" as="style" fetchpriority="high" href="style.css?v=30c">
+  <link rel="preload" as="script" fetchpriority="high" href="app.js?v=33">
+  <link rel="preload" as="style" fetchpriority="high" href="style.css?v=33">
   <link rel="preload" as="fetch" crossorigin fetchpriority="high" href="data/atlas.json">
   <link rel="preload" as="fetch" crossorigin fetchpriority="high" href="data/cells.bin">
   <script>
@@ -23,7 +23,7 @@
     // 主脚本稍后接管原 Promise，网络错误由视图统一提供重试入口。
     atlasStart.catch(()=>{});
   </script>
-  <link rel="stylesheet" href="style.css?v=30c">
+  <link rel="stylesheet" href="style.css?v=33">
 </head>
 <body>
   <script>
@@ -163,11 +163,11 @@
     <div class="prose">
       <p>这张图谱展示肺腺癌肿瘤与远端正常肺的细胞组成。GSE131907 共 16 位患者、26 份样本，质控后保留 96,699 个细胞。图谱采用 30 个主成分、Harmony 校正与 Leiden 0.8 聚类。</p>
       <h3>如何读这六个视图</h3>
-      <p><b>证据分级</b> 汇总 35 条结论与 12 条阴性记录，按证据覆盖范围分级。跨癌种比较使用单独的四组分口径，不能和全图谱 16 类效应直接换算。</p>
+      <p><b>证据分级</b> 汇总 42 条结论与 19 条阴性记录，按证据覆盖范围分级。「只看新增」筛选 30A 至 32C 的补充结果。跨癌种比较使用单独的四组分口径，不能和全图谱 16 类效应直接换算。</p>
       <p><b>UMAP</b> 中每个点代表一个细胞，邻近表示转录特征相似。簇 3 混有 NK 与细胞毒 T，簇 5 的肿瘤上皮身份需验证。簇 23–25 的 104 个细胞单列待复核。</p>
       <p><b>组成对比</b> 以 10 对手术样本为单位，比较捕获细胞的相对比例。7 项变化通过校正且在两套敏感性分析中同向。配对线只连接两侧汇总中位数。相对占比下降不能推出绝对细胞数减少。</p>
       <p><b>基因查询</b> 显示每万 UMI 归一化后取 log1p 的表达。检出指原始 UMI 大于零，均值包含零值。未检出也可能受测序深度影响。</p>
-      <p><b>空间投影</b> 使用一张独立肺鳞癌切片。模型权重仅用于探索定位，无法直接读作细胞比例。B 谱系聚集区仍需病理复核。</p>
+      <p><b>空间投影</b> 交互图展示肺鳞癌片的模型权重，不能直接读作细胞比例。图下对照两张切片的实测 RNA。肺腺癌片未复现肺鳞癌片的巨噬与 Treg 共定位强度。B 谱系聚集区仍需病理复核。</p>
       <p><b>通讯弦图</b> 汇总巨噬细胞与四类接收细胞的表达证据。LIANA 排名未做置换。另对表达分数做置换检验，7 条展示方向的肿瘤池富集 q 均约 0.00022，患者配对差异 q 均为 0.312。两类检验分别校正 81 个方向，不能据此推断受体结合或通路活性。HLA-E 接收端是 NK / 细胞毒 T 混合簇，不能外推到单一 NK 亚群。</p>
       <h3>不同队列支持哪些方向？</h3>
       <p>在统一的四组分分析中，原队列 10 对与独立队列 GSE154826 的 23 对均显示 Treg、B 谱系相对增加，NK 相对减少。TCGA-LUAD 的 509 例肿瘤与 59 份正常组织相比，Treg 和 B 谱系签名偏高，细胞毒淋巴签名偏低。bulk 信号无法分开 NK 和细胞毒 T 的贡献。</p>
@@ -191,7 +191,7 @@
   <script>
     // 在首绘前判定，直达和复访不闪幕。即使主脚本或数据尚在路上，也能跳过。
     (function (box) {
-      const key='fushiproj.signature.30c';
+      const key='fushiproj.signature.33';
       try {
         if (!box.showModal || localStorage.getItem(key)) return;
         localStorage.setItem(key,'1');
@@ -215,6 +215,6 @@
     })(document.getElementById('signature'));
   </script>
   <!-- 预载的脚本在所需节点就绪后立即执行。 -->
-  <script src="app.js?v=30c"></script>
+  <script src="app.js?v=33"></script>
 </body>
 </html>

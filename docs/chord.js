@@ -1,15 +1,16 @@
 // 任务 10 重点表的预设方向，发送端固定为巨噬细胞。每行依次为接收大类、
-// 配体、受体复合物、配对表达分数差中位数、上升对数、可用对数、正常池是否过门。
+// 配体、受体复合物、配对表达分数差中位数、上升对数、可用对数、正常池是否过门、
+// 30B 中最大的两个正差之和占全部正差之和的百分比。仅用汇总结果。
 // 这七行在肿瘤池均有排名。NK 对应全图混合簇，未把辅助亚群读出加入网络。
 const sender=5;
 const pairs=[
-  [3,'IL10','IL10RA/IL10RB',.1340,10,10,false],
-  [1,'CXCL9','CXCR3',.1460,8,10,false],
-  [1,'CXCL10','CXCR3',.1840,9,10,false],
-  [1,'CD274','PDCD1',.0350,9,10,false],
-  [2,'HLA-E','KLRC1/KLRD1',.0616,8,10,true],
-  [14,'VEGFA','FLT1/KDR',.1658,8,9,false],
-  [14,'VEGFB','FLT1/KDR',.0648,9,9,true]
+  [3,'IL10','IL10RA/IL10RB',.1340,10,10,false,33.2],
+  [1,'CXCL9','CXCR3',.1460,8,10,false,50.7],
+  [1,'CXCL10','CXCR3',.1840,9,10,false,38.7],
+  [1,'CD274','PDCD1',.0350,9,10,false,48.7],
+  [2,'HLA-E','KLRC1/KLRD1',.0616,8,10,true,57.6],
+  [14,'VEGFA','FLT1/KDR',.1658,8,9,false,42.5],
+  [14,'VEGFB','FLT1/KDR',.0648,9,9,true,57.0]
 ];
 const types=[sender,...new Set(pairs.map(p=>p[0]))];
 const pairName=([,ligand,receptor])=>ligand+'–'+receptor;
@@ -94,7 +95,9 @@ export function showChord(state){
         </div>
       </aside>
     </div>`;
-  note.innerHTML=icon('info')+'<span><b>低检出对照</b>　TGFB 与 CCL5–CCR5 的 34 个方向均未通过 10% 表达门槛。其中 4 个在肿瘤池内相对随机标签富集，配对差异均未通过校正。表达证据不能证明受体结合或通路活性。</span>';
+  const concentrated=pairs.filter(p=>p[7]>50).sort((a,b)=>b[7]-a[7]).map(p=>p[1]+' '+p[7].toFixed(1)+'%');
+  note.innerHTML=icon('info')+`<span><b>患者间异质性 · 30B / E37</b>　每条方向有 9 或 10 个有效配对。逐一剔除一对（共 68 次）或两对（共 297 次）后，配对中位差始终为正。但各方向的增幅分布不同。以全部正差之和为分母，增幅最大的两对合计占比超过一半的有 ${concentrated.join('、')}。方向稳定仍未达到统计显著，81 项校正后七条配对 q 均为 0.312。
+    <br><br><b>低检出对照</b>　TGFB 与 CCL5–CCR5 的 34 个方向均未通过 10% 表达门槛。其中 4 个在肿瘤池内相对随机标签富集，配对差异均未通过校正。表达证据不能证明受体结合或通路活性。</span>`;
 
   // 悬停或键盘聚焦只是预览。点选才写入 20D 的 type，清除冲突的簇和来源，保留基因。
   const readout=$('.chord-readout'),clear=$('#chord-clear');
@@ -116,7 +119,7 @@ export function showChord(state){
     }
     readout.innerHTML=pair?`<strong>${pairName(pair)}</strong>
       <span>巨噬细胞 → ${atlas.types[target]}${target===2?' · 候选':''}</span>
-      <small>${delta(pair)}　${pair[4]}/${pair[5]} 对上升　·　${pair[6]?'肿瘤池和正常池均有排名':'肿瘤池有排名，正常池未过阈值'}</small>`:
+      <small>${delta(pair)}　${pair[4]}/${pair[5]} 对上升　·　前两对占正增量 ${pair[7].toFixed(1)}%　·　${pair[6]?'肿瘤池和正常池均有排名':'肿瘤池有排名，正常池未过阈值'}</small>`:
       '<strong>悬停或点按弦，查看配体–受体对</strong><small>点选圆弧或细胞名称，可在图谱和空间视图中联动查看。</small>';
   }
   function sync(){
