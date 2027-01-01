@@ -186,72 +186,8 @@ function getRamp(){
   });
 }
 const scaleKey = (title,max,low='0')=>`<div class="scale"><span>${title}</span><div><small>${low}</small><em></em><small>${max}</small></div></div>`;
-// 39 · 在 scripts/35a_raster.wat 基础上展开四次不透明底图混色，公式与下方 JS 相同。
-// WebAssembly 不可用或内存不足时沿用原来的解码和绘制路径。
-const rasterCode='AGFzbQEAAAABHgNgA39/fwF/YAR/fHx8AXxgC39/f39/fHx8fHx8AAMEAwABAgUDAQABBxoDBm1lbW9yeQIABmRlY29kZQAABGRyYXcAAgqhBwPMAQEHfyACIABBCGxqIQgDQEECIANsLwEAIQRBAiADIABqbC8BACEFIANBBCAAbGotAAAhBiACQQQgA2xqIQcgByAEuEQAAAAA4P/vQKO2OAIAIAdBBCAAbGpEAAAAAAAA8D8gBbhEAAAAAOD/70CjobY4AgAgCCADaiEHIAcgBkEfcToAACAHIABqIAZBBXY6AAAgB0ECIABsaiABIAZBH3FqLQAAOgAAIAZBHyAJIAQgBUEQdHJzbGohCSADQQFqIQMgAyAASQ0ACyAJCxsAIAEgAiAAKgIAu6KgIAOiRAAAAAAAAOA/oQu0BQMEfwZ8CX8gA0EEbCEOA0ACQEEEIAtsIAUgByAJEAEhD0EEIAsgAGpsIAYgCCAJEAEhECAPRAAAAAAAAAAAYw0AIBBEAAAAAAAAAABjDQAgD6shHCAQqyEdIBwgA0EBa08NACAdIARBAWtPDQAgAiAcQQRsIB0gDmxqaiEMIA8gHLihIREgECAduKEhEiABQQQgCyAAQQhsai0AAGxqKAIAIQ0gDUH/gfwHcSEaIA1BgP4DcSEbIApEAAAAAAAA8D8gEqGiIRMgCiASoiEUIAwhFSAVKAIAIRYgE0QAAAAAAADwPyARoaKrIRdBgAIgFyAXQYACSxshFyAWQf+B/AdxIRggFkGA/gNxIRkgFUGAgIB4Qf+B/AcgGEEIdCAaIBhrIBdsakEIdnFBgP4DIBlBCHQgGyAZayAXbGpBCHZxcnI2AgAgDEEEaiEVIBUoAgAhFiATIBGiqyEXQYACIBcgF0GAAksbIRcgFkH/gfwHcSEYIBZBgP4DcSEZIBVBgICAeEH/gfwHIBhBCHQgGiAYayAXbGpBCHZxQYD+AyAZQQh0IBsgGWsgF2xqQQh2cXJyNgIAIAwgDmohDCAMIRUgFSgCACEWIBREAAAAAAAA8D8gEaGiqyEXQYACIBcgF0GAAksbIRcgFkH/gfwHcSEYIBZBgP4DcSEZIBVBgICAeEH/gfwHIBhBCHQgGiAYayAXbGpBCHZxQYD+AyAZQQh0IBsgGWsgF2xqQQh2cXJyNgIAIAxBBGohFSAVKAIAIRYgFCARoqshFwtBgAIgFyAXQYACSxshFyAWQf+B/AdxIRggFkGA/gNxIRkgFUGAgIB4Qf+B/AcgGEEIdCAaIBhrIBdsakEIdnFBgP4DIBlBCHQgGyAZayAXbGpBCHZxcnI2AgAgC0EBaiELIAsgAEkNAAsL';
-let raster;
-try{
-  const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(rasterCode):Uint8Array.from(atob(rasterCode),c=>c.charCodeAt(0));
-  raster=new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
-}catch{raster=null}
-function scratch(bytes){
-  const memory=raster.memory;
-  const extra=bytes-memory.buffer.byteLength;
-  if(extra>0)memory.grow(Math.ceil(extra/65536));
-  return memory.buffer;
-}
-let preparedCoords;
-function decodeCells(raw,types,n,x,y,cluster,origin,type){
-  const map=raw.byteLength,dst=(map+32+3)&~3;
-  const buf=scratch(dst+11*n);
-  new Uint8Array(buf,0,map).set(new Uint8Array(raw));
-  new Uint8Array(buf,map,32).fill(0).set(types);
-  const stamp=raster.decode(n,map,dst);
-  // 拷出持久数据。后续画布复用同一段临时内存，扩容不会使坐标失效。
-  x.set(new Float32Array(buf,dst,n));
-  y.set(new Float32Array(buf,dst+4*n,n));
-  cluster.set(new Uint8Array(buf,dst+8*n,n));
-  origin.set(new Uint8Array(buf,dst+9*n,n));
-  type.set(new Uint8Array(buf,dst+10*n,n));
-  // 将解码结果在同一块内存中移到绘图循环的输入区。内存扩展保留已写入的字节。
-  new Uint8Array(buf).copyWithin(0,dst,dst+8*n);
-  preparedCoords={x,y};
-  return stamp;
-}
-let atlas, cells, graph, sequence=0;
-const initial = atlasStart.then(([a,raw])=>{
-  const n=a.n;
-  if(raw.byteLength!==5*n) throw Error('细胞分片长度异常');
-  const xy=new Uint16Array(raw,0,2*n),flag=new Uint8Array(raw,4*n);
-  const cluster=new Uint8Array(n),origin=new Uint8Array(n),type=new Uint8Array(n);
-  const x=new Float32Array(n),y=new Float32Array(n);
-  // 解码时同时计算坐标和分组的校验值，只用于判断标签位置缓存是否适用。
-  let stamp=0;
-  const types=Uint8Array.from(a.clusters,d=>d.type<0?16:d.type);
-  // 仅在小端、5 字节分片的正常输入上启用加速。
-  let decoded=false;
-  if(raster&&n>0&&types.length<=32&&new Uint8Array(new Uint16Array([1]).buffer)[0]===1){
-    try{
-      stamp=decodeCells(raw,types,n,x,y,cluster,origin,type);
-      decoded=true;
-    }catch{raster=null}
-  }else raster=null;
-  if(!decoded){
-    // 一次解码，坐标保留原来的归一化顺序与 Float32 精度。
-    for(let i=0;i<n;i++){
-      const c=flag[i]&31,u=xy[i],v=xy[n+i];
-      cluster[i]=c;origin[i]=flag[i]>>5;type[i]=types[c];
-      x[i]=u/65535;y[i]=1-v/65535;
-      stamp=(Math.imul(stamp^u^(v<<16),31)+flag[i])|0;
-    }
-  }
-  const aspect=a.span[0]/a.span[1];
-  // 图例只需 26 个簇的已知总数，切换时不再扫描全体细胞。
-  const counts={cluster:a.clusters.map(c=>c.n),type:shortTypes.map(()=>0),origin:[n-a.tumor,a.tumor]};
-  for(const {type:t,n:size} of a.clusters)counts.type[t<0?16:t]+=size;
-  atlas=a;
-  cells={n,cluster,type,origin,aspect,x,y,counts,xy,stamp};
-});
+// 解码在文档头部随数据就绪启动，路由仍等待 initial。
+let graph,sequence=0;
 function heading(title,source,items) {
   document.title=title+' · 肺腺癌图谱';
   $('#title').textContent=title;
@@ -383,8 +319,6 @@ class Scatter {
     this.o=options;
     // 叙事舞台与探索器各有画布，探索器必须只绑定当前视图的画布。
     this.el=$('#scene canvas');
-    // 封面按 CPU 像素整幅提交，交互图仍由浏览器自行选择绘制后端。
-    this.ctx=this.el.getContext('2d',options.cover?{alpha:false,willReadFrequently:true}:{alpha:false});
     this.bubble=$('.bubble');
     if(!options.cover)this.el.setAttribute('aria-label',options.desc+'。方向键平移，加减号缩放，0 复位。');
     this.observer=new ResizeObserver(()=>this.resize());
@@ -402,6 +336,7 @@ class Scatter {
     this.w=w;this.h=h;
     this.ratio=Math.min(devicePixelRatio||1,2);
     this.el.width=Math.round(w*this.ratio);this.el.height=Math.round(h*this.ratio);
+    this.ctx??=this.el.getContext('2d',this.o.cover?{alpha:false,willReadFrequently:true}:{alpha:false});
     // 尺寸已确定时直接绘制首帧，交互与后续 resize 仍合并到下一帧。
     if(!this.first&&this.o.kind==='atlas'&&sequence===1){
       this.z=1;this.dx=this.dy=0;this.draw();
@@ -1033,7 +968,7 @@ async function chordView(state){
 }
 // 在路由完成序号检查后再操作 DOM，快速切页时不覆盖新视图。
 async function evidenceView(){
-  const {prepareEvidence}=await import('./evidence.js?v=39');
+  const {prepareEvidence}=await import('./evidence.js?v=42');
   return prepareEvidence({scene,note,heading,safe,routeHref});
 }
 async function spaceView(state,seq) {

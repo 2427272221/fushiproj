@@ -3,25 +3,95 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <link rel="preload" as="fetch" crossorigin fetchpriority="high" href="data/cells.bin">
+  <script defer src="app.js?v=42" fetchpriority="high"></script>
+  <link rel="preload" as="fetch" crossorigin fetchpriority="high" href="data/atlas.json">
+  <script>
+    // 在样式和主脚本就绪之前开始读取两份首绘数据。解析和网络等待与页面准备重叠。
+    async function readAtlas(file){
+      const response=await fetch("data/"+file,{priority:"high"});
+      if(!response.ok)throw Error("资源加载失败 "+response.status);
+      return file.endsWith(".json")?response.json():response.arrayBuffer();
+    }
+    const binary=readAtlas("cells.bin"),metadata=readAtlas("atlas.json");
+    // 39 · 在 scripts/35a_raster.wat 基础上展开四次不透明底图混色，公式与下方 JS 相同。
+    // WebAssembly 不可用或内存不足时沿用原来的解码和绘制路径。
+    const rasterCode='AGFzbQEAAAABHgNgA39/fwF/YAR/fHx8AXxgC39/f39/fHx8fHx8AAMEAwABAgUDAQABBxoDBm1lbW9yeQIABmRlY29kZQAABGRyYXcAAgqhBwPMAQEHfyACIABBCGxqIQgDQEECIANsLwEAIQRBAiADIABqbC8BACEFIANBBCAAbGotAAAhBiACQQQgA2xqIQcgByAEuEQAAAAA4P/vQKO2OAIAIAdBBCAAbGpEAAAAAAAA8D8gBbhEAAAAAOD/70CjobY4AgAgCCADaiEHIAcgBkEfcToAACAHIABqIAZBBXY6AAAgB0ECIABsaiABIAZBH3FqLQAAOgAAIAZBHyAJIAQgBUEQdHJzbGohCSADQQFqIQMgAyAASQ0ACyAJCxsAIAEgAiAAKgIAu6KgIAOiRAAAAAAAAOA/oQu0BQMEfwZ8CX8gA0EEbCEOA0ACQEEEIAtsIAUgByAJEAEhD0EEIAsgAGpsIAYgCCAJEAEhECAPRAAAAAAAAAAAYw0AIBBEAAAAAAAAAABjDQAgD6shHCAQqyEdIBwgA0EBa08NACAdIARBAWtPDQAgAiAcQQRsIB0gDmxqaiEMIA8gHLihIREgECAduKEhEiABQQQgCyAAQQhsai0AAGxqKAIAIQ0gDUH/gfwHcSEaIA1BgP4DcSEbIApEAAAAAAAA8D8gEqGiIRMgCiASoiEUIAwhFSAVKAIAIRYgE0QAAAAAAADwPyARoaKrIRdBgAIgFyAXQYACSxshFyAWQf+B/AdxIRggFkGA/gNxIRkgFUGAgIB4Qf+B/AcgGEEIdCAaIBhrIBdsakEIdnFBgP4DIBlBCHQgGyAZayAXbGpBCHZxcnI2AgAgDEEEaiEVIBUoAgAhFiATIBGiqyEXQYACIBcgF0GAAksbIRcgFkH/gfwHcSEYIBZBgP4DcSEZIBVBgICAeEH/gfwHIBhBCHQgGiAYayAXbGpBCHZxQYD+AyAZQQh0IBsgGWsgF2xqQQh2cXJyNgIAIAwgDmohDCAMIRUgFSgCACEWIBREAAAAAAAA8D8gEaGiqyEXQYACIBcgF0GAAksbIRcgFkH/gfwHcSEYIBZBgP4DcSEZIBVBgICAeEH/gfwHIBhBCHQgGiAYayAXbGpBCHZxQYD+AyAZQQh0IBsgGWsgF2xqQQh2cXJyNgIAIAxBBGohFSAVKAIAIRYgFCARoqshFwtBgAIgFyAXQYACSxshFyAWQf+B/AdxIRggFkGA/gNxIRkgFUGAgIB4Qf+B/AcgGEEIdCAaIBhrIBdsakEIdnFBgP4DIBlBCHQgGyAZayAXbGpBCHZxcnI2AgAgC0EBaiELIAsgAEkNAAsL';
+    let raster;
+    try{
+      const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(rasterCode):Uint8Array.from(atob(rasterCode),c=>c.charCodeAt(0));
+      raster=new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
+    }catch{raster=null}
+    function scratch(bytes){
+      const memory=raster.memory;
+      const extra=bytes-memory.buffer.byteLength;
+      if(extra>0)memory.grow(Math.ceil(extra/65536));
+      return memory.buffer;
+    }
+    let preparedCoords;
+    function decodeCells(raw,types,n,output){
+      const map=raw.byteLength,dst=(map+32+3)&~3;
+      const buf=scratch(dst+11*n);
+      new Uint8Array(buf,0,map).set(new Uint8Array(raw));
+      new Uint8Array(buf,map,32).fill(0).set(types);
+      const stamp=raster.decode(n,map,dst);
+      // 一次复制保留完整解码结果，缩放时临时内存增长不会使坐标失效。
+      output.set(new Uint8Array(buf,dst,11*n));
+      new Uint8Array(buf).copyWithin(0,dst,dst+8*n);
+      return stamp;
+    }
+    let atlas,cells;
+    // 先用较小的元数据准备解码区，二进制到达时不再逐个创建坐标数组。
+    const buffers=metadata.then(a=>{
+      const n=a.n;
+      if(!Number.isSafeInteger(n)||n<=0||n>Math.floor((2**31-36)/16))throw Error("细胞数异常");
+      const output=new Uint8Array(11*n),buf=output.buffer;
+      const x=new Float32Array(buf,0,n),y=new Float32Array(buf,4*n,n);
+      const cluster=output.subarray(8*n,9*n),origin=output.subarray(9*n,10*n),type=output.subarray(10*n);
+      if(raster){
+        try{scratch(((5*n+35)&~3)+11*n)}catch{raster=null}
+      }
+      return {a,n,output,x,y,cluster,origin,type};
+    });
+    const initial=Promise.all([buffers,binary]).then(([{a,n,output,x,y,cluster,origin,type},raw])=>{
+      if(raw.byteLength!==5*n)throw Error("细胞分片长度异常");
+      const xy=new Uint16Array(raw,0,2*n),flag=new Uint8Array(raw,4*n);
+      // 解码时同时计算坐标和分组的校验值，只用于判断标签位置缓存是否适用。
+      let stamp=0;
+      const types=Uint8Array.from(a.clusters,d=>d.type<0?16:d.type);
+      // 仅在小端、5 字节分片的正常输入上启用加速。
+      let decoded=false;
+      if(raster&&n>0&&types.length<=32&&new Uint8Array(new Uint16Array([1]).buffer)[0]===1){
+        try{
+          stamp=decodeCells(raw,types,n,output);
+          preparedCoords={x,y};
+          decoded=true;
+        }catch{raster=null}
+      }else raster=null;
+      if(!decoded){
+        // 一次解码，坐标保留原来的归一化顺序与 Float32 精度。
+        for(let i=0;i<n;i++){
+          const c=flag[i]&31,u=xy[i],v=xy[n+i];
+          cluster[i]=c;origin[i]=flag[i]>>5;type[i]=types[c];
+          x[i]=u/65535;y[i]=1-v/65535;
+          stamp=(Math.imul(stamp^u^(v<<16),31)+flag[i])|0;
+        }
+      }
+      const aspect=a.span[0]/a.span[1];
+      // 图例只需 26 个簇的已知总数，切换时不再扫描全体细胞。
+      const counts={cluster:a.clusters.map(c=>c.n),type:Array(a.types.length+1).fill(0),origin:[n-a.tumor,a.tumor]};
+      for(const {type:t,n:size} of a.clusters)counts.type[t<0?16:t]+=size;
+      atlas=a;
+      cells={n,cluster,type,origin,aspect,x,y,counts,xy,stamp};
+    });
+    // 路由接管失败时的重试提示，避免脚本抵达前触发未处理的拒绝。
+    initial.catch(()=>{});
+  </script>
   <meta name="theme-color" content="#1b1a21">
   <meta name="description" content="交互探索肺腺癌单细胞图谱、配对组成、基因检出、跨病理空间投影和细胞通讯候选。由 pub.kk 基于公开数据整理。">
   <meta name="author" content="pub.kk">
   <title>肺腺癌图谱 · LUAD Atlas</title>
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <!-- 封面和共享样式随文档到达，只预载脚本与两份图谱数据。 -->
-  <link rel="preload" as="script" fetchpriority="high" href="app.js?v=39m">
-  <link rel="preload" as="fetch" crossorigin fetchpriority="high" href="data/atlas.json">
-  <link rel="preload" as="fetch" crossorigin fetchpriority="high" href="data/cells.bin">
-  <script>
-    // 在样式和主脚本就绪之前开始读取两份首绘数据。解析和网络等待与页面准备重叠。
-    const atlasStart=Promise.all(['atlas.json','cells.bin'].map(async file=>{
-      const response=await fetch('data/'+file,{priority:'high'});
-      if(!response.ok)throw Error('资源加载失败 '+response.status);
-      return file.endsWith('.json')?response.json():response.arrayBuffer();
-    }));
-    // 主脚本稍后接管原 Promise，网络错误由视图统一提供重试入口。
-    atlasStart.catch(()=>{});
-  </script>
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+CjxyZWN0IHdpZHRoPSI0OCIgaGVpZ2h0PSI0OCIgcng9IjEzIiBmaWxsPSIjMDA2YzY0Ii8+CjxnIHN0cm9rZT0iI2Y2ZmZmYiIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2Utd2lkdGg9IjIuNiI+PHBhdGggZD0iTTI0IDl2MTJsLTggOG04LTggOCA4Ii8+PC9nPgo8cGF0aCBmaWxsPSIjYWNlZGUyIiBkPSJNMjAuNyAxNGMwLTIuMi0yLjMtMi42LTQuMS0uOEMxMiAxNy45IDcuOSAyNi43IDcuOSAzNGMwIDQuMSAyLjkgNS42IDYgNC40bDUtMi4xYzEuNS0uNyAyLTIgMi00di01bC00IDRjLTIuMSAyLjEtNS0xLTMtMy4xbDYuOC02LjVaIi8+CjxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0yNy4zIDE0YzAtMi4yIDIuMy0yLjYgNC4xLS44QzM2IDE3LjkgNDAuMSAyNi43IDQwLjEgMzRjMCA0LjEtMi45IDUuNi02IDQuNGwtNS0yLjFjLTEuNS0uNy0yLTItMi00di01bDQgNGMyLjEgMi4xIDUtMSAzLTMuMWwtNi44LTYuNVoiLz4KPC9zdmc+Cg==" type="image/svg+xml">
   <!-- 独立图版的布局规则插在基础样式和刊头样式之间，保持层叠顺序。 -->
   <style>
 /* 项目说明保留浅色底，封面、叙事和图版共用暖墨印色。 */
@@ -411,14 +481,14 @@ header .plain:hover,.repo:hover,nav a:hover,footer a:hover{text-decoration:under
     <div class="prose">
       <p>这张图谱展示肺腺癌肿瘤与远端正常肺的细胞组成。GSE131907 共 16 位患者、26 份样本，质控后保留 96,699 个细胞。图谱采用 30 个主成分、Harmony 校正与 Leiden 0.8 聚类。</p>
       <h3>如何读这六个视图</h3>
-      <p><b>证据分级</b> 汇总 55 条结论与 26 条阴性及限制，按证据覆盖范围分级。「只看新增」筛选 37A 至 38C 的方法复核或对应限制。跨癌种表按四组分计算 ΔCLR，不能与全图谱 16 类效应或原始占比直接换算。</p>
+      <p><b>证据分级</b> 汇总 57 条结论与 27 条阴性及限制，按证据覆盖范围分级。「只看新增」在结论中显示 41B、41C，在阴性与限制中显示 41A。跨癌种表按四组分计算 ΔCLR，不能与全图谱 16 类效应或原始占比直接换算。</p>
       <p><b>UMAP</b> 中每个点代表一个细胞，邻近表示转录特征相似。簇 3 混有 NK 与细胞毒 T，簇 5 的肿瘤上皮身份需验证。簇 23–25 的 104 个细胞单列待复核。</p>
       <p><b>组成对比</b> 以 10 对手术样本为单位，比较捕获细胞的相对比例。7 项变化通过校正且在两套敏感性分析中同向。配对线只连接两侧汇总中位数。相对占比下降不能推出绝对细胞数减少。</p>
       <p><b>基因查询</b> 显示每万 UMI 归一化后取 log1p 的表达。检出指原始 UMI 大于零，均值包含零值。未检出也可能受测序深度影响。</p>
       <p><b>空间投影</b> 交互图展示肺鳞癌片的模型权重，不能直接读作细胞比例。图下对照两张切片的实测 RNA。肺腺癌片未复现肺鳞癌片的巨噬与 Treg 共定位强度。B 谱系聚集区仍需病理复核。</p>
       <p><b>通讯弦图</b> 汇总巨噬细胞与四类接收细胞的表达证据。LIANA 排名未做置换。另对表达分数做置换检验，7 条展示方向的肿瘤池富集 q 均约 0.00022，患者配对差异 q 均为 0.312。两类检验分别校正 81 个方向，不能据此推断受体结合或通路活性。HLA-E 接收端是 NK / 细胞毒 T 混合簇，不能外推到单一 NK 亚群。</p>
       <h3>不同队列支持哪些方向？</h3>
-      <p>在统一的四组分分析中，原队列 10 对与独立队列 GSE154826 的 23 对均显示 Treg、B 谱系相对增加，NK 相对减少。TCGA-LUAD 的 509 例肿瘤与 59 份正常组织相比，Treg 和 B 谱系签名偏高，细胞毒淋巴签名偏低。bulk 信号无法分开 NK 和细胞毒 T 的贡献。</p>
+      <p>在统一的四组分分析中，原队列 10 对与独立队列 GSE154826 的 23 对均显示 Treg、B 谱系相对增加，NK 相对减少。He 队列的 5 对患者中，三项中位数同向，但双侧精确检验最小 p 为 0.0625，仅支持方向。TCGA-LUAD 的 509 例肿瘤与 59 份正常组织相比，Treg 和 B 谱系签名偏高，细胞毒淋巴签名偏低。bulk 信号无法分开 NK 和细胞毒 T 的贡献。</p>
       <p>突变关联中，KEAP1 突变组 Treg 签名较低、EGFR 突变组细胞毒签名较低，均通过校正。STK11 的三项签名方向符合预期，KRAS 的三项均与预设相反，这六项都未通过校正。</p>
       <p>496 例生存分析中，Treg 签名高组生存曲线较高。该签名可能同时反映免疫活跃的肿瘤环境。分析未校正分期等混杂因素，不能推断保护效应或独立预后价值。</p>
       <div class="links"><a href="https://github.com/2427272221/lung-immune-atlas/blob/main/notes/14_replication.md" target="_blank" rel="noopener">独立队列复现 ↗</a><a href="https://github.com/2427272221/lung-immune-atlas/blob/main/notes/17_tcga_bridge.md" target="_blank" rel="noopener">TCGA 互证 ↗</a><a href="https://github.com/2427272221/lung-immune-atlas" target="_blank" rel="noopener">GitHub 仓库 ↗</a></div>
@@ -462,7 +532,5 @@ header .plain:hover,.repo:hover,nav a:hover,footer a:hover{text-decoration:under
       finally { if (!box.open && !box.dataset.deferred) box.remove() }
     })(document.getElementById('signature'));
   </script>
-  <!-- 预载的脚本在所需节点就绪后立即执行。 -->
-  <script src="app.js?v=39m"></script>
 </body>
 </html>
