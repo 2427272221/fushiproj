@@ -26,7 +26,7 @@ BRIEF = ROOT / "notes/12_defense_summary.md"
 BRIEF_PDF = PDF.with_name("12_defense_summary.pdf")
 SECTIONS = ["研究摘要","图谱与注释","患者配对","T/NK 亚群","CD8 状态","潜在通讯",
             "空间探索","组织定位","方法决策","结论分级","研究局限","复现说明"]
-REPO = "https://github.com/2427272221/fushiproj/blob/main/"
+REPO = "https://github.com/2427272221/lung-immune-atlas/blob/main/"
 
 
 def value(v, digits=2):

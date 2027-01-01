@@ -1,12 +1,12 @@
 # 任务 20B｜叙事首屏与签名幕验收
 
-[打开图谱](https://2427272221.github.io/fushiproj/) · pub.kk · 2026-12-27
+[打开图谱](https://2427272221.github.io/lung-immune-atlas/) · pub.kk · 2026-12-27
 
 ## 发布线
 
 - 验收开始时远程 `main` 为 `b126256dbcacdcc759aa6bd71e0f0251931db23b`，它是本任务发布线的基线提交。
 - 20C 对照版本为 `f2eb867`，20B 只保留叙事、签名幕和首绘验收所需文件。
-- 首绘和静态签名幕验收使用 `20b1`。[发布修正 `b4896e0`](https://github.com/2427272221/fushiproj/commit/b4896e0e8d570b53d4fc18134bc676cfe6a34cf3) 将第 3 幕的 q 值按原文精度展示，并将 CSS 和 JS 的缓存键同步更新为 `20b2`。数据文件、样式和绘图逻辑均未改动。
+- 首绘和静态签名幕验收使用 `20b1`。[发布修正 `b4896e0`](https://github.com/2427272221/lung-immune-atlas/commit/b4896e0e8d570b53d4fc18134bc676cfe6a34cf3) 将第 3 幕的 q 值按原文精度展示，并将 CSS 和 JS 的缓存键同步更新为 `20b2`。数据文件、样式和绘图逻辑均未改动。
 
 ## 移动端首绘对照
 
@@ -60,7 +60,7 @@ Chrome 159.0.8154.110 无头模式。同一回环服务和同一浏览器进程�
 
 ## Pages 线上复测
 
-[线上首页](https://2427272221.github.io/fushiproj/) 返回 HTTP 200，HTML 与发布修正中的 `docs/index.html` 逐字节一致。直达 `?view=atlas` 时签名幕按设计跳过。线上 DOM 中叙事分幕数为 5，标题依次为全景、Treg、NK / 细胞毒、B / TLS 候选和跨队列 + TCGA。
+[线上首页](https://2427272221.github.io/lung-immune-atlas/) 返回 HTTP 200，HTML 与发布修正中的 `docs/index.html` 逐字节一致。直达 `?view=atlas` 时签名幕按设计跳过。线上 DOM 中叙事分幕数为 5，标题依次为全景、Treg、NK / 细胞毒、B / TLS 候选和跨队列 + TCGA。
 
 四个视图均加载目标内容，导航栏当前页和关键指标与预期一致。
 

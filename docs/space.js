@@ -53,7 +53,7 @@ export function showSpace(raw,projection,state){
       return `<div class="avg"><span>${inside?'区内':'区外'}</span><span class="track"><i style="width:${100*v/max}%"></i></span><b>${v.toFixed(4)}</b></div>`;
     }).join('')}
     <p class="quiet">条长以全片该类的单点最大权重为上限。模型权重无法直接换算成细胞比例。</p>
-    <a class="link" target="_blank" rel="noopener" href="https://github.com/2427272221/fushiproj/blob/main/notes/13_tls_ilc.md">核对 TLS 证据 ${icon('external')}</a></div></div>`,'spatial');
+    <a class="link" target="_blank" rel="noopener" href="https://github.com/2427272221/lung-immune-atlas/blob/main/notes/13_tls_ilc.md">核对 TLS 证据 ${icon('external')}</a></div></div>`,'spatial');
   $('.pick select').onchange=e=>commitRoute({view:'space',cluster:null,type:+e.target.value,mode:'type',origin:null});
   $('.axes').remove();
   $('.caption').innerHTML=scaleKey('模型权重',max.toFixed(3))+'<span id="tlsKey"><i class="ring"></i> TLS 候选区</span>';

@@ -6,8 +6,8 @@ const {execFileSync}=require('node:child_process');
 const {gzipSync}=require('node:zlib');
 const assert=require('node:assert/strict');
 const base='05030ecbdc7afb1b6be42d119a68e62f9b52e657';
-const versions=['before','fushiproj'];
-const roots=[process.argv[2]||'http://127.0.0.1:20183/before/',process.argv[3]||'http://127.0.0.1:20183/fushiproj/'];
+const versions=['before','lung-immune-atlas'];
+const roots=[process.argv[2]||'http://127.0.0.1:20183/before/',process.argv[3]||'http://127.0.0.1:20183/lung-immune-atlas/'];
 const url=v=>roots[versions.indexOf(v)].replace(/\/?$/,'/');
 async function compareSources(){
   const totals=[0,0];

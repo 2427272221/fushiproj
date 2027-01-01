@@ -27,7 +27,7 @@ for(const file of Object.keys(types)){
 }
 let version;
 const server=createServer((req,res)=>{
-  const name=req.url.split('?')[0].replace(/^\/fushiproj\//,'')||'index.html';
+  const name=req.url.split('?')[0].replace(/^\/lung-immune-atlas\//,'')||'index.html';
   const body=files[version]?.get(name);
   if(!body){res.writeHead(404);res.end();return}
   res.writeHead(200,{'Content-Type':types[name],'Content-Length':body.length,'Cache-Control':'no-store'});
@@ -69,7 +69,7 @@ async function run(){
   try{
     server.listen(0,'127.0.0.1');
     await once(server,'listening');
-    const url='http://127.0.0.1:'+server.address().port+'/fushiproj/';
+    const url='http://127.0.0.1:'+server.address().port+'/lung-immune-atlas/';
     console.log(JSON.stringify({start:new Date(),base,chrome:browser.version(),url}));
     const results=[];
     let pair=0;

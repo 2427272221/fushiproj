@@ -9,7 +9,7 @@
   <title>肺腺癌图谱 · LUAD Atlas</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <!-- 封面和共享样式随文档到达，只预载脚本与两份图谱数据。 -->
-  <link rel="preload" as="script" fetchpriority="high" href="app.js?v=39">
+  <link rel="preload" as="script" fetchpriority="high" href="app.js?v=39m">
   <link rel="preload" as="fetch" crossorigin fetchpriority="high" href="data/atlas.json">
   <link rel="preload" as="fetch" crossorigin fetchpriority="high" href="data/cells.bin">
   <script>
@@ -381,7 +381,7 @@ header .plain:hover,.repo:hover,nav a:hover,footer a:hover{text-decoration:under
       <div class="external">
         <button class="plain" id="story" hidden>阅读叙事 <span aria-hidden="true">↓</span></button>
         <button class="plain" id="about" aria-haspopup="dialog">项目说明</button>
-        <a class="repo" target="_blank" rel="noopener" href="https://github.com/2427272221/fushiproj" aria-label="GitHub 仓库，在新标签页打开">GitHub<i data-icon="external"></i></a>
+        <a class="repo" target="_blank" rel="noopener" href="https://github.com/2427272221/lung-immune-atlas" aria-label="GitHub 仓库，在新标签页打开">GitHub<i data-icon="external"></i></a>
         <span class="byline">pub.kk</span>
       </div>
     </div>
@@ -404,7 +404,7 @@ header .plain:hover,.repo:hover,nav a:hover,footer a:hover{text-decoration:under
   </main>
   <footer class="wrap">
     <p id="note"></p>
-    <div class="credits"><span>LUAD Atlas　·　pub.kk</span><a target="_blank" rel="noopener" href="https://github.com/2427272221/fushiproj/blob/main/notes/18_atlas.md">数据与方法 <i data-icon="external"></i></a></div>
+    <div class="credits"><span>LUAD Atlas　·　pub.kk</span><a target="_blank" rel="noopener" href="https://github.com/2427272221/lung-immune-atlas/blob/main/notes/18_atlas.md">数据与方法 <i data-icon="external"></i></a></div>
   </footer>
   <dialog id="guide" aria-labelledby="guide-title">
     <div class="modalHead"><h2 id="guide-title">项目说明与证据边界</h2><button class="icon" aria-label="关闭说明" id="close"><i data-icon="close"></i></button></div>
@@ -421,7 +421,7 @@ header .plain:hover,.repo:hover,nav a:hover,footer a:hover{text-decoration:under
       <p>在统一的四组分分析中，原队列 10 对与独立队列 GSE154826 的 23 对均显示 Treg、B 谱系相对增加，NK 相对减少。TCGA-LUAD 的 509 例肿瘤与 59 份正常组织相比，Treg 和 B 谱系签名偏高，细胞毒淋巴签名偏低。bulk 信号无法分开 NK 和细胞毒 T 的贡献。</p>
       <p>突变关联中，KEAP1 突变组 Treg 签名较低、EGFR 突变组细胞毒签名较低，均通过校正。STK11 的三项签名方向符合预期，KRAS 的三项均与预设相反，这六项都未通过校正。</p>
       <p>496 例生存分析中，Treg 签名高组生存曲线较高。该签名可能同时反映免疫活跃的肿瘤环境。分析未校正分期等混杂因素，不能推断保护效应或独立预后价值。</p>
-      <div class="links"><a href="https://github.com/2427272221/fushiproj/blob/main/notes/14_replication.md" target="_blank" rel="noopener">独立队列复现 ↗</a><a href="https://github.com/2427272221/fushiproj/blob/main/notes/17_tcga_bridge.md" target="_blank" rel="noopener">TCGA 互证 ↗</a><a href="https://github.com/2427272221/fushiproj" target="_blank" rel="noopener">GitHub 仓库 ↗</a></div>
+      <div class="links"><a href="https://github.com/2427272221/lung-immune-atlas/blob/main/notes/14_replication.md" target="_blank" rel="noopener">独立队列复现 ↗</a><a href="https://github.com/2427272221/lung-immune-atlas/blob/main/notes/17_tcga_bridge.md" target="_blank" rel="noopener">TCGA 互证 ↗</a><a href="https://github.com/2427272221/lung-immune-atlas" target="_blank" rel="noopener">GitHub 仓库 ↗</a></div>
       <p class="quiet">pub.kk · 网页仅提供汇总和去标识化的图谱数据，不含患者明细、样本编号或条码。</p>
       <p id="timing" class="quiet" hidden></p>
     </div>
@@ -463,6 +463,6 @@ header .plain:hover,.repo:hover,nav a:hover,footer a:hover{text-decoration:under
     })(document.getElementById('signature'));
   </script>
   <!-- 预载的脚本在所需节点就绪后立即执行。 -->
-  <script src="app.js?v=39"></script>
+  <script src="app.js?v=39m"></script>
 </body>
 </html>

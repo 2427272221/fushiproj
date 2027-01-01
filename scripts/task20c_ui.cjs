@@ -3,7 +3,7 @@
 const {chromium}=require('playwright');
 const fs=require('node:fs'),path=require('node:path');
 const assert=require('node:assert/strict');
-const root=process.argv[2]||'http://127.0.0.1:20183/fushiproj/';
+const root=process.argv[2]||'http://127.0.0.1:20183/lung-immune-atlas/';
 const out=process.argv[3]||'tmp/task20c_acceptance';
 const file=name=>path.join(__dirname,'../docs/data',name);
 const atlas=JSON.parse(fs.readFileSync(file('atlas.json'))),bin=fs.readFileSync(file('cells.bin'));

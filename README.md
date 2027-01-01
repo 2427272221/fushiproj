@@ -12,9 +12,9 @@
 [![Cells](https://img.shields.io/badge/Cells-96%2C699-2C9CBF?style=flat-square)](#-关键数字)
 [![Patients](https://img.shields.io/badge/Patients-16%20%C2%B7%2010%20paired-2C9CBF?style=flat-square)](#-关键数字)
 
-**[打开交互图谱](https://2427272221.github.io/fushiproj/)** · **[证据分级与阴性结果](https://2427272221.github.io/fushiproj/?view=evidence)** · [配对组成](https://2427272221.github.io/fushiproj/?view=compare) · [通讯](https://2427272221.github.io/fushiproj/?view=chord) · [空间对照](https://2427272221.github.io/fushiproj/?view=space)
+**[打开交互图谱](https://2427272221.github.io/lung-immune-atlas/)** · **[证据分级与阴性结果](https://2427272221.github.io/lung-immune-atlas/?view=evidence)** · [配对组成](https://2427272221.github.io/lung-immune-atlas/?view=compare) · [通讯](https://2427272221.github.io/lung-immune-atlas/?view=chord) · [空间对照](https://2427272221.github.io/lung-immune-atlas/?view=space)
 
-pub.kk · 更新至 34C · 45 条结论 · 22 条阴性记录
+pub.kk · 更新至 38C · 55 条结论 · 26 条阴性结果与限制
 
 任务 12 阶段材料　[整合报告 PDF · 12 页](output/pdf/12_integrated_report.pdf) · [答辩摘要 PDF · 1 页](output/pdf/12_defense_summary.pdf) · [报告原文](notes/12_integrated_report.md) · [摘要原文](notes/12_defense_summary.md) · [16 类效应表](results/tables/12_broad_effects.csv)
 
@@ -32,7 +32,7 @@ pub.kk · 更新至 34C · 45 条结论 · 22 条阴性记录
 
 组织 RNA 与蛋白支持细胞毒相关信号偏低、调节性相对细胞毒信号偏高。CPTAC 替代蛋白差分在 77/81 对中升高，但两侧信号在 80/81 对中同时降低。**差分升高可以来自细胞毒一侧降得更多。** 这些结果无法给出 Treg 或 NK 的绝对数量，也不能证明抑制机制。
 
-按 28A 口径，A 级仅有上述两个部分重叠的跨队列、跨组学方向。B 级含同层复现、有边界的阴性检验和技术记录。C 级含待验证的机制、身份和无法判定的命题。[证据页](https://2427272221.github.io/fushiproj/?view=evidence)可按等级、编号或关键词查阅。选择「只看新增」可分别查看 E43–E45 与三条对应的阴性记录。
+按 28A 口径，A 级仅有上述两个部分重叠的跨队列、跨组学方向。B 级含同层复现、有边界的阴性检验和技术记录。C 级含待验证的机制、身份和无法判定的命题。[证据页](https://2427272221.github.io/lung-immune-atlas/?view=evidence)可按等级、编号或关键词查阅。选择「只看新增」可查看 E46–E55 和 N23–N26。
 
 ## 方法学贡献与最新复核
 
@@ -117,7 +117,7 @@ flowchart LR
 
 ## 🗂️ 任务索引
 
-以下链接指向仓库中的公开材料。后续阶段的汇总、未通过检验的结果和适用范围集中在[证据页](https://2427272221.github.io/fushiproj/?view=evidence)。
+以下链接指向仓库中的公开材料。后续阶段的汇总、未通过检验的结果和适用范围集中在[证据页](https://2427272221.github.io/lung-immune-atlas/?view=evidence)。
 
 | 任务 | 内容 | 入口 |
 |---|---|---|
@@ -138,8 +138,9 @@ flowchart LR
 | 16 | 巨噬细胞亚群与配体来源、Harmony 校正和参数敏感性 | [任务 16 报告](notes/16_macrophage_benchmark.md) · [敏感性总图](results/figures/16c_sensitivity.png) · [核验脚本](scripts/task16_validate.py) |
 | 17 | 组织 RNA、突变和生存分析 | [TCGA-LUAD](notes/17_tcga_bridge.md) |
 | 18–20 | 交互图谱与表征比较 | [图谱说明](notes/18_atlas.md) · [冻结表征](notes/19_foundation.md) |
-| 21–33 | 后续复核、证据分级与图谱迭代 | [分级、阴性结果和跨队列对照](https://2427272221.github.io/fushiproj/?view=evidence) |
-| 34A–34C | 注释敏感性与检验下界、融合、正常基线 | [方法与数字](#方法学贡献与最新复核) · [证据页「只看新增」](https://2427272221.github.io/fushiproj/?view=evidence) |
+| 21–33 | 后续复核、证据分级与图谱迭代 | [分级、阴性结果和跨队列对照](https://2427272221.github.io/lung-immune-atlas/?view=evidence) |
+| 34A–34C | 注释敏感性与检验下界、融合、正常基线 | [方法与数字](#方法学贡献与最新复核) · [证据页 E43–E45](https://2427272221.github.io/lung-immune-atlas/?view=evidence) |
+| 37A–38C | 共识与批次处理、独立复核、空间和通讯方法比较、质控敏感性 | [证据页「只看新增」](https://2427272221.github.io/lung-immune-atlas/?view=evidence) |
 
 ## 🖼️ 图集精选
 
@@ -165,7 +166,7 @@ flowchart LR
 ## 📁 仓库结构
 
 ```text
-fushiproj/
+lung-immune-atlas/
 ├── docs/                 GitHub Pages 图谱、证据与静态资源
 ├── notebooks/            任务 01–11 的分析记录，07_composition.ipynb 仅在本地
 ├── notes/                分析决策、阶段报告、任务 12 报告和答辩摘要的 Markdown 原稿
@@ -246,11 +247,11 @@ micromamba create -f environment.lock.yml
 ## 📖 引用
 
 ```bibtex
-@misc{pubkk_fushiproj_2026,
+@misc{pubkk_lung_immune_atlas_2026,
   author = {pub.kk},
   title  = {肺腺癌单细胞与空间转录组肿瘤微环境图谱},
   year   = {2026},
-  url    = {https://github.com/2427272221/fushiproj},
+  url    = {https://github.com/2427272221/lung-immune-atlas},
   note   = {Reanalysis of public single-cell, spatial and bulk data including GSE131907}
 }
 ```
@@ -259,7 +260,7 @@ micromamba create -f environment.lock.yml
 
 <div align="center">
 
-作者 [pub.kk](https://github.com/2427272221) · 问题与讨论欢迎提 [Issue](https://github.com/2427272221/fushiproj/issues)
+作者 [pub.kk](https://github.com/2427272221) · 问题与讨论欢迎提 [Issue](https://github.com/2427272221/lung-immune-atlas/issues)
 
 **结论的强度不超过证据的强度。**
 

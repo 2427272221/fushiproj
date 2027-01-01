@@ -1,7 +1,7 @@
 // 任务 18。用 Chrome 逐个检查本地预览或 Pages，每次首屏测试都使用全新的浏览器上下文。
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
-const root = process.argv[2] || 'http://127.0.0.1:18187/fushiproj/';
+const root = process.argv[2] || 'http://127.0.0.1:18187/lung-immune-atlas/';
 const profiles = [[1440, 900], [320, 640], [390, 844]];
 const rounds = 3;
 

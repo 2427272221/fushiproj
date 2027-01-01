@@ -1,6 +1,6 @@
 # 任务 20C｜签名幕、UMAP 首绘与四视图回归
 
-[打开图谱](https://2427272221.github.io/fushiproj/) · pub.kk · 2026-12-27
+[打开图谱](https://2427272221.github.io/lung-immune-atlas/) · pub.kk · 2026-12-27
 
 **发布候选版通过三个视口的同场首绘对照。** 与 20A `05030ecbdc7afb1b6be42d119a68e62f9b52e657` 相比，桌面、320 和 390 像素视口的首绘中位数分别缩短 1,618、1,936、1,854 毫秒。
 
@@ -49,11 +49,11 @@
 
 ```sh
 node scripts/task20c_pair.cjs
-node scripts/task20c_pixels.cjs http://127.0.0.1:20183/before/ http://127.0.0.1:20183/fushiproj/
-node scripts/task20c_ui.cjs http://127.0.0.1:20183/fushiproj/ tmp/task20c/signature
-node scripts/task18_ui.cjs http://127.0.0.1:20183/fushiproj/
-node scripts/task20a_ui.cjs http://127.0.0.1:20183/fushiproj/ tmp/task20c/views
-node scripts/task20c_frames.cjs http://127.0.0.1:20183/fushiproj/
+node scripts/task20c_pixels.cjs http://127.0.0.1:20183/before/ http://127.0.0.1:20183/lung-immune-atlas/
+node scripts/task20c_ui.cjs http://127.0.0.1:20183/lung-immune-atlas/ tmp/task20c/signature
+node scripts/task18_ui.cjs http://127.0.0.1:20183/lung-immune-atlas/
+node scripts/task20a_ui.cjs http://127.0.0.1:20183/lung-immune-atlas/ tmp/task20c/views
+node scripts/task20c_frames.cjs http://127.0.0.1:20183/lung-immune-atlas/
 ```
 
 截图脚本固定分镜时间并延长停留时间，不能用于测速。单独运行的帧率脚本按浏览器时间轴统计桌面变形阶段实际 WebGL 绘制帧率，移动端静态图仅记录浏览器刷新机会（Hz）。

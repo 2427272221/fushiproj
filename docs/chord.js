@@ -91,7 +91,7 @@ export function showChord(state){
         <div class="chord-method">
           <p>表达富集不等于患者配对差异。差值取肿瘤减正常的配对表达分数差中位数。弦宽一致，不表示通讯强度。</p>
           <p>HLA-E 为 NK / 细胞毒 T 混合簇候选。两支 NK 亚群的辅助读出方向不一致。</p>
-          <a class="link" target="_blank" rel="noopener" href="https://github.com/2427272221/fushiproj/blob/main/notes/10_communication.md">核对任务 10 结果 ${icon('external')}</a>
+          <a class="link" target="_blank" rel="noopener" href="https://github.com/2427272221/lung-immune-atlas/blob/main/notes/10_communication.md">核对任务 10 结果 ${icon('external')}</a>
         </div>
       </aside>
     </div>`;

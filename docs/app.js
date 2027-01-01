@@ -1028,7 +1028,7 @@ function showGene({projection,g,upper,idx,symbol,search,showTitle}){
 }
 // 弦图只在首次进入时下载，首页不加载通路数据和绘图逻辑。
 async function chordView(state){
-  const {showChord}=await import('./chord.js?v=35a');
+  const {showChord}=await import('./chord.js?v=39m');
   return ()=>showChord(state);
 }
 // 在路由完成序号检查后再操作 DOM，快速切页时不覆盖新视图。
@@ -1038,7 +1038,7 @@ async function evidenceView(){
 }
 async function spaceView(state,seq) {
   const [{showSpace},raw,projection]=await Promise.all([
-    import('./space.js?v=35a'),get('spots.bin'),state.gene?loadGeneProjection(state.gene,seq,true):null
+    import('./space.js?v=39m'),get('spots.bin'),state.gene?loadGeneProjection(state.gene,seq,true):null
   ]);
   if(seq!==sequence)return;
   return ()=>showSpace(raw,projection,state);

@@ -2,7 +2,7 @@
 'use strict';
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
-const root=process.argv[2]||'http://127.0.0.1:20183/fushiproj/';
+const root=process.argv[2]||'http://127.0.0.1:20183/lung-immune-atlas/';
 async function trial(browser,width,height){
   const mobile=width<800;
   const ctx=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?2:1,locale:'zh-CN'});

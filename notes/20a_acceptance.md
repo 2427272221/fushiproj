@@ -1,6 +1,6 @@
 # 任务 20A｜图谱动效与首绘验收
 
-[打开图谱](https://2427272221.github.io/fushiproj/) · pub.kk · 2026-12-27
+[打开图谱](https://2427272221.github.io/lung-immune-atlas/) · pub.kk · 2026-12-27
 
 **发布前对照通过。** 相对基线 `e59e0381ab3c92517987cfea4ebdd3df36002aba`，发布版在三个视口的 UMAP 首绘中位数分别缩短 70、146 和 371 毫秒。以下是本机对照结果，访问 Pages 还要计入实际网络开销。
 
@@ -46,6 +46,6 @@ Chrome 159.0.8154.110 无头模式，两版共用同一浏览器进程、回环�
 
 ```sh
 node scripts/task20a_pair.cjs
-node scripts/task18_ui.cjs https://2427272221.github.io/fushiproj/
-node scripts/task20a_ui.cjs https://2427272221.github.io/fushiproj/ tmp/task20a_acceptance/pages
+node scripts/task18_ui.cjs https://2427272221.github.io/lung-immune-atlas/
+node scripts/task20a_ui.cjs https://2427272221.github.io/lung-immune-atlas/ tmp/task20a_acceptance/pages
 ```
