@@ -186,12 +186,12 @@ function getRamp(){
   });
 }
 const scaleKey = (title,max,low='0')=>`<div class="scale"><span>${title}</span><div><small>${low}</small><em></em><small>${max}</small></div></div>`;
-// 35A · 源码见 scripts/35a_raster.wat。内联编译结果，不增加首屏网络请求。
+// 39 · 在 scripts/35a_raster.wat 基础上展开四次不透明底图混色，公式与下方 JS 相同。
 // WebAssembly 不可用或内存不足时沿用原来的解码和绘制路径。
-const rasterCode='AGFzbQEAAAABJARgA39/fwF/YAN/f3wAYAR/fHx8AXxgC39/f39/fHx8fHx8AAMGBQAAAQIDBQMBAAEHGgMGbWVtb3J5AgAGZGVjb2RlAAAEZHJhdwAECu4EBcwBAQd/IAIgAEEIbGohCANAQQIgA2wvAQAhBEECIAMgAGpsLwEAIQUgA0EEIABsai0AACEGIAJBBCADbGohByAHIAS4RAAAAADg/+9Ao7Y4AgAgB0EEIABsakQAAAAAAADwPyAFuEQAAAAA4P/vQKOhtjgCACAIIANqIQcgByAGQR9xOgAAIAcgAGogBkEFdjoAACAHQQIgAGxqIAEgBkEfcWotAAA6AAAgBkEfIAkgBCAFQRB0cnNsaiEJIANBAWohAyADIABJDQALIAkLLQAgAEH/gfwHcSEAIAFB/4H8B3EhAUH/gfwHIABBCHQgASAAayACbGpBCHZxCzkBAn8gACgCACEDRAAAAAAAAHBAIAKkqyEEIAAgAyABIAQQASADQQh2IAFBCHYgBBABQQh0cjYCAAsbACABIAIgACoCALuioCADokQAAAAAAADgP6ELmQIDBH8GfAJ/IANBBGwhDgNAAkBBBCALbCAFIAcgCRADIQ9BBCALIABqbCAGIAggCRADIRAgD0QAAAAAAAAAAGMNACAQRAAAAAAAAAAAYw0AIA+rIRUgEKshFiAVIANBAWtPDQAgFiAEQQFrTw0AIAIgFUEEbCAWIA5samohDCAPIBW4oSERIBAgFrihIRIgAUEEIAsgAEEIbGotAABsaigCACENIApEAAAAAAAA8D8gEqGiIRMgCiASoiEUIAwgDSATRAAAAAAAAPA/IBGhohACIAxBBGogDSATIBGiEAIgDCAOaiEMIAwgDSAURAAAAAAAAPA/IBGhohACIAxBBGogDSAUIBGiEAILIAtBAWohCyALIABJDQALCw==';
+const rasterCode='AGFzbQEAAAABHgNgA39/fwF/YAR/fHx8AXxgC39/f39/fHx8fHx8AAMEAwABAgUDAQABBxoDBm1lbW9yeQIABmRlY29kZQAABGRyYXcAAgqhBwPMAQEHfyACIABBCGxqIQgDQEECIANsLwEAIQRBAiADIABqbC8BACEFIANBBCAAbGotAAAhBiACQQQgA2xqIQcgByAEuEQAAAAA4P/vQKO2OAIAIAdBBCAAbGpEAAAAAAAA8D8gBbhEAAAAAOD/70CjobY4AgAgCCADaiEHIAcgBkEfcToAACAHIABqIAZBBXY6AAAgB0ECIABsaiABIAZBH3FqLQAAOgAAIAZBHyAJIAQgBUEQdHJzbGohCSADQQFqIQMgAyAASQ0ACyAJCxsAIAEgAiAAKgIAu6KgIAOiRAAAAAAAAOA/oQu0BQMEfwZ8CX8gA0EEbCEOA0ACQEEEIAtsIAUgByAJEAEhD0EEIAsgAGpsIAYgCCAJEAEhECAPRAAAAAAAAAAAYw0AIBBEAAAAAAAAAABjDQAgD6shHCAQqyEdIBwgA0EBa08NACAdIARBAWtPDQAgAiAcQQRsIB0gDmxqaiEMIA8gHLihIREgECAduKEhEiABQQQgCyAAQQhsai0AAGxqKAIAIQ0gDUH/gfwHcSEaIA1BgP4DcSEbIApEAAAAAAAA8D8gEqGiIRMgCiASoiEUIAwhFSAVKAIAIRYgE0QAAAAAAADwPyARoaKrIRdBgAIgFyAXQYACSxshFyAWQf+B/AdxIRggFkGA/gNxIRkgFUGAgIB4Qf+B/AcgGEEIdCAaIBhrIBdsakEIdnFBgP4DIBlBCHQgGyAZayAXbGpBCHZxcnI2AgAgDEEEaiEVIBUoAgAhFiATIBGiqyEXQYACIBcgF0GAAksbIRcgFkH/gfwHcSEYIBZBgP4DcSEZIBVBgICAeEH/gfwHIBhBCHQgGiAYayAXbGpBCHZxQYD+AyAZQQh0IBsgGWsgF2xqQQh2cXJyNgIAIAwgDmohDCAMIRUgFSgCACEWIBREAAAAAAAA8D8gEaGiqyEXQYACIBcgF0GAAksbIRcgFkH/gfwHcSEYIBZBgP4DcSEZIBVBgICAeEH/gfwHIBhBCHQgGiAYayAXbGpBCHZxQYD+AyAZQQh0IBsgGWsgF2xqQQh2cXJyNgIAIAxBBGohFSAVKAIAIRYgFCARoqshFwtBgAIgFyAXQYACSxshFyAWQf+B/AdxIRggFkGA/gNxIRkgFUGAgIB4Qf+B/AcgGEEIdCAaIBhrIBdsakEIdnFBgP4DIBlBCHQgGyAZayAXbGpBCHZxcnI2AgAgC0EBaiELIAsgAEkNAAsL';
 let raster;
 try{
-  const bytes=Uint8Array.from(atob(rasterCode),c=>c.charCodeAt(0));
+  const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(rasterCode):Uint8Array.from(atob(rasterCode),c=>c.charCodeAt(0));
   raster=new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
 }catch{raster=null}
 function scratch(bytes){
@@ -200,6 +200,7 @@ function scratch(bytes){
   if(extra>0)memory.grow(Math.ceil(extra/65536));
   return memory.buffer;
 }
+let preparedCoords;
 function decodeCells(raw,types,n,x,y,cluster,origin,type){
   const map=raw.byteLength,dst=(map+32+3)&~3;
   const buf=scratch(dst+11*n);
@@ -212,6 +213,9 @@ function decodeCells(raw,types,n,x,y,cluster,origin,type){
   cluster.set(new Uint8Array(buf,dst+8*n,n));
   origin.set(new Uint8Array(buf,dst+9*n,n));
   type.set(new Uint8Array(buf,dst+10*n,n));
+  // 将解码结果在同一块内存中移到绘图循环的输入区。内存扩展保留已写入的字节。
+  new Uint8Array(buf).copyWithin(0,dst,dst+8*n);
+  preparedCoords={x,y};
   return stamp;
 }
 let atlas, cells, graph, sequence=0;
@@ -281,8 +285,7 @@ function roundedRect(ctx,x,y,w,h,r){
 // 重叠时沿用原数据顺序。一次写入完整底图，省去画布回读与模糊叠层。
 function drawStars(ctx,d,groups,palette,ratio,l,t,sx,sy,focus,overlay=false){
   const {width:w,height:h}=ctx.canvas;
-  const img=ctx.createImageData(w,h),pixels=img.data;
-  const words=new Uint32Array(pixels.buffer);
+
   // 先按运行环境的字节序生成 RGBA 色表，再将红蓝两通道并行混色。
   const pack=rgb=>new Uint32Array(new Uint8Array([rgb>>16,rgb>>8,rgb,255]).buffer)[0];
   const rgb=palette.map(hex=>pack(parseInt(hex.slice(1),16)));
@@ -292,19 +295,24 @@ function drawStars(ctx,d,groups,palette,ratio,l,t,sx,sy,focus,overlay=false){
   if(raster&&!bright&&!overlay&&d.n>0){
     try{
       const n=d.n,pal=(9*n+3)&~3,offset=pal+256*4;
-      const buf=scratch(offset+words.byteLength);
-      new Float32Array(buf,0,n).set(d.x);
-      new Float32Array(buf,4*n,n).set(d.y);
+      const buf=scratch(offset+4*w*h);
+      // 只有首次使用未改变的解码坐标时才复用。缩放、切图和其它数据沿用原来的复制路径。
+      if(preparedCoords?.x!==d.x||preparedCoords.y!==d.y){
+        new Float32Array(buf,0,n).set(d.x);
+        new Float32Array(buf,4*n,n).set(d.y);
+      }
+      preparedCoords=null;
       new Uint8Array(buf,8*n,n).set(groups);
       new Uint32Array(buf,pal,256).fill(0).set(rgb);
-      const image=new Uint32Array(buf,offset,words.length);
+      const image=new Uint32Array(buf,offset,w*h);
       image.fill(pack(0x1b1a21));
       raster.draw(n,pal,offset,w,h,l,t,sx,sy,ratio,power);
-      words.set(image);
-      ctx.putImageData(img,0,0);
+      // 绘制完成后直接读取内存中的 RGBA 像素，避免分配并复制第二份整幅图像。
+      ctx.putImageData(new ImageData(new Uint8ClampedArray(buf,offset,4*w*h),w,h),0,0);
       return;
     }catch{raster=null}
   }
+  const img=ctx.createImageData(w,h),words=new Uint32Array(img.data.buffer);
   if(!overlay)words.fill(pack(0x1b1a21));
   const rb=0x00ff00ff,ga=0xff00ff00;
   // 两组通道共用同一权重。对每组计算 256 × 旧值 + 权重 × (新值 − 旧值)，最后取高字节。
@@ -375,7 +383,8 @@ class Scatter {
     this.o=options;
     // 叙事舞台与探索器各有画布，探索器必须只绑定当前视图的画布。
     this.el=$('#scene canvas');
-    this.ctx=this.el.getContext('2d',{alpha:false});
+    // 封面按 CPU 像素整幅提交，交互图仍由浏览器自行选择绘制后端。
+    this.ctx=this.el.getContext('2d',options.cover?{alpha:false,willReadFrequently:true}:{alpha:false});
     this.bubble=$('.bubble');
     if(!options.cover)this.el.setAttribute('aria-label',options.desc+'。方向键平移，加减号缩放，0 复位。');
     this.observer=new ResizeObserver(()=>this.resize());
@@ -1024,7 +1033,7 @@ async function chordView(state){
 }
 // 在路由完成序号检查后再操作 DOM，快速切页时不覆盖新视图。
 async function evidenceView(){
-  const {prepareEvidence}=await import('./evidence.js?v=35a');
+  const {prepareEvidence}=await import('./evidence.js?v=39');
   return prepareEvidence({scene,note,heading,safe,routeHref});
 }
 async function spaceView(state,seq) {

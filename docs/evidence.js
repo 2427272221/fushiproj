@@ -1,5 +1,5 @@
 // 仅在进入证据视图时加载。保留 28A 原编号和 26B 的四组分对照。
-const additions=new Set(['34A','34B','34C']);
+const additions=new Set(['37A','37B','37C','38A','38B','38C']);
 let resources;
 function style(){
   const link=document.createElement('link');
@@ -13,14 +13,15 @@ function style(){
 }
 export async function prepareEvidence(ui){
   resources??=Promise.all([
-    fetch(new URL('./evidence.json?v=35a',import.meta.url)).then(r=>{
+    fetch(new URL('./evidence.json?v=39',import.meta.url)).then(r=>{
       if(!r.ok)throw Error('证据表加载失败');
       return r.json();
     }),style()
   ]).catch(e=>{resources=null;throw e});
   const [data]=await resources;
   const ids=new Set(data.claims.map(r=>r.id));
-  if(ids.size!==45||data.claims.length!==ids.size||data.negatives.length!==22||data.comparison.length!==9||
+  if(ids.size!==55||data.claims.length!==ids.size||data.negatives.length!==26||data.comparison.length!==9||
+     data.claims.some((r,i)=>r.id!=='E'+String(i+1).padStart(2,'0')||!/^[ABC]$/.test(r.grade))||
      data.negatives.some(r=>r.id.split(' ').some(id=>!ids.has(id))))throw Error('证据表不完整');
   return ()=>show(ui,data);
 }
@@ -30,21 +31,24 @@ const grades=[
   ['B','单队列或单一测量层','含同层复现、阴性检验及技术记录。技术记录不增加生物学证据。'],
   ['C','仍需验证或无法判定','涉及机制、细胞身份或缺少关键测量的命题。']
 ];
-const sections=[['claims','结论分级'],['negative','阴性结果'],['cross','跨癌种对照']];
+const sections=[['claims','结论分级'],['negative','阴性与限制'],['cross','跨癌种对照']];
 const destinations={
   E03:'atlas',E04:'atlas',E05:'compare',E06:'compare',E08:'chord',E09:'chord',
   E10:'space',E11:'space',E13:'compare',E15:'gene',E22:'chord',E23:'atlas',E27:'compare',E33:'space',
   E36:'compare',E37:'chord',E38:'compare',E39:'atlas',E40:'space',E41:'chord',
-  E43:'chord',E44:'atlas'
+  E43:'chord',E44:'atlas',E46:'atlas',E47:'compare',E48:'gene',E49:'compare',E50:'compare',
+  E51:'space',E52:'chord',E53:'atlas',E54:'compare'
 };
 const followUp={
   E05:'E36',E09:'E37',E18:'E38',E23:'E39',E10:'E40',E33:'E40',E22:'E41',E25:'E42',
-  E08:'E43',E13:'E43',E37:'E43',E39:'E43',E21:'E44',E30:'E45'
+  E08:'E43',E13:'E43',E37:'E43',E39:'E43',E21:'E44',E30:'E45',
+  E03:'E47',E04:'E48',E06:'E46',E27:'E53',E36:'E49',E40:'E51',E41:'E52',E44:'E50',
+  E46:'E54',E47:'E49',E48:'E53',E49:'E50',E50:'E54'
 };
 const destinationLabels={atlas:'图谱',compare:'组成',chord:'通讯',space:'空间',gene:'基因'};
 function show({scene,note,heading,safe,routeHref},{claims,negatives,comparison}){
   const recentIds=new Set(claims.filter(r=>additions.has(r.tasks)).map(r=>r.id));
-  heading('证据分级','证据总览　/　更新至 34C',[['结论',claims.length],['阴性记录',negatives.length],['对照队列',3]]);
+  heading('证据分级','证据总览　/　更新至 38C',[['结论',claims.length],['阴性与限制',negatives.length],['对照队列',3]]);
   note.textContent='分级反映证据覆盖范围。相对占比下降不能推出绝对细胞数减少。同一队列的重复分析不增加独立样本数。';
   const gradeButtons=grades.map(([id,label,description])=>`
     <button type="button" class="ev-grade" data-grade="${id}" aria-pressed="false">
@@ -65,11 +69,12 @@ function show({scene,note,heading,safe,routeHref},{claims,negatives,comparison})
       </div>
     </details>`;
   }).join('');
+  const numbers=new Map(negatives.map((r,i)=>[r,'N'+String(i+1).padStart(2,'0')]));
   const negative=[...new Set(negatives.map(r=>r.type))].map(type=>{
     const group=negatives.filter(r=>r.type===type);
     return `<section class="ev-neg"><h3>${safe(type)} <small>${group.length} 条</small></h3>
       <div>${group.map(r=>`<article ${r.id.split(' ').some(id=>recentIds.has(id))?'data-new':''}>
-        <h4>${safe(r.test)}</h4>
+        <h4>${numbers.get(r)}　${safe(r.test)}</h4>
         <p>${safe(r.result)}</p>
         <p><b>可解读为</b>${safe(r.means)}</p>
         <p><b>推断边界</b>${safe(r.does_not_mean)}</p>
@@ -84,7 +89,8 @@ function show({scene,note,heading,safe,routeHref},{claims,negatives,comparison})
     <section id="ev-claims">
       <h2>两批肺腺癌样本中，Treg 和 B 谱系相对富集，NK 相对减少。</h2>
       <p class="ev-lead">组织 RNA 与蛋白也支持细胞毒相关信号偏低。巨噬细胞产生的 IL-10 能否经 Treg 削弱 NK 杀伤，仍待功能实验检验。</p>
-      <p class="ev-update"><b>新增 ${recentIds.size} 条</b>注释扰动与检验分辨率分别限制哪些结论？融合准确率达 96.55%，为何保留 Harmony？正常基线能否解释 B 谱系变化方向相反？</p>
+      <p class="ev-update"><b>新增 ${recentIds.size} 条</b>七项相对组成变化中，B 谱系相对增加最稳，35/35 个分区和 5/5 套替代基因集均达标。Treg 的统计支持依赖共识起点与基因集。<br><button type="button" data-ref="E50">分区比较 E50 ↗</button>　<button type="button" data-ref="E54">基因集敏感性 E54 ↗</button></p>
+      <p class="ev-lead">37/38 的组成复核沿用 10 对患者。达标要求与定版同向、BH q &lt; 0.05，且两项敏感性比较均同向。不能单独投影的类别记为不可评。</p>
       <div class="ev-grades" role="group" aria-label="按等级筛选">${gradeButtons}</div>
       <div class="ev-tools">
         <label>查找结论<input type="search" placeholder="编号、基因或关键词" autocomplete="off"></label>
@@ -96,7 +102,7 @@ function show({scene,note,heading,safe,routeHref},{claims,negatives,comparison})
     </section>
     <section id="ev-negative" hidden>
       <h2>哪些问题仍没有答案？</h2>
-      <p class="ev-lead">未过统计门槛、未复现、测量不足与无法区分混杂因素，各有不同的推断边界。每项可回看对应结论。首绘记录仅指 24A 的历史对照。</p>
+      <p class="ev-lead">本次新增 N23–N26，涵盖 Treg、B 高权重区、通讯与双细胞。每项可回看对应结论。首绘记录仅指 24A 的历史对照。</p>
       ${negative}
     </section>
     <section id="ev-cross" hidden>
@@ -113,7 +119,7 @@ function show({scene,note,heading,safe,routeHref},{claims,negatives,comparison})
       <button type="button" data-ref="E30">回看 E30 · 部分泛化 ↗</button>
       <button type="button" data-ref="E45">回看 E45 · 正常基线 ↗</button>
     </section>
-    <div class="ev-end"><span>28A 分级口径　/　26B 跨癌种对照　/　30A–32C、34A–34C 补充复核</span><button type="button" data-top>返回章节目录 ↑</button></div>
+    <div class="ev-end"><span>28A 分级口径　/　26B 跨癌种对照　/　30A–32C、34A–34C、37A–38C 补充复核 · pub.kk</span><button type="button" data-top>返回章节目录 ↑</button></div>
   </div>`;
   const root=scene.querySelector('.ev');
   const all=q=>[...root.querySelectorAll(q)];
