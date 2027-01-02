@@ -1,0 +1,94 @@
+.lab{font-size:15px;line-height:1.75;overflow-wrap:anywhere;--sep:1px solid var(--rule);--panel:#24232c}
+.lab b,.lab strong{font-weight:550}
+.lab small,.lab .muted,.lab .key,.lab-method,.lab .privacy,.lab .format-help{color:var(--ash);font-size:13px}
+.lab a,.lab .format,.lab .download,.lab [data-reset]{color:var(--gold);text-decoration:underline;text-underline-offset:4px}
+.lab button:focus-visible,.lab a:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
+.lab button{min-height:40px}
+.lab-bar,.lab .choices,.lab .fig-head{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
+.lab-bar{border-block:var(--sep);padding:12px 0}
+.lab .choices{justify-content:flex-start;gap:8px}
+.lab .choices strong{margin-right:1.5em;font-family:var(--serif);font-size:19px}
+.lab .choices small{margin-left:.5em;font-family:var(--ui)}
+.lab .choices button,.lab .open-file{border:1px solid #aa9c805e;border-radius:3px;color:var(--paper);padding:6px 16px;letter-spacing:.035em}
+.lab .choices [aria-pressed=true]{background:var(--gold);color:#211e1b;border-color:var(--gold);font-weight:650}
+.lab .choices button:hover,.lab .open-file:hover{border-color:var(--gold)}
+.lab .open-file{color:var(--aqua);border-color:#94cec69c}
+.lab .open-file span{margin-left:1.2em}
+.lab .privacy{margin:6px 0}.lab .privacy b{color:var(--aqua)}
+.lab .format-help,.lab .alert{padding:14px 18px;background:var(--panel)}
+.lab .format-help code{display:block;color:var(--paper);margin-top:10px}
+.lab .alert{color:#ffc09c;border-left:3px solid var(--seal)}
+.lab-meta{font:14px/1.6 var(--mono);color:var(--gold);margin:14px 0}
+.lab-split{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);border-block:var(--sep)}
+.lab-split>section,.lab-split>aside{min-width:0;padding:12px 0 22px}
+.lab-split>aside{border-left:var(--sep);padding-left:clamp(16px,2.4vw,44px)}
+.lab-split>section{padding-right:clamp(16px,2.4vw,44px)}
+.lab h2{font:500 20px/1.45 var(--serif);letter-spacing:.065em}
+.lab .fig-head{min-height:48px}
+.lab .fig-head span{font:12px/1.5 var(--mono);color:var(--ash)}
+.lab .map-frame{position:relative;height:clamp(360px,48vw,545px);background:radial-gradient(ellipse,#35364155,transparent 70%)}
+.lab .map-frame canvas{touch-action:auto;cursor:default}
+.lab .key{margin:7px 0;line-height:1.9}
+.lab .key i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#9494a1}
+.lab .key b{color:var(--gold)}
+.lab .map-bars{padding:0 4px 6px;max-height:278px;overflow-y:auto;scrollbar-color:var(--ash) var(--sky)}
+.lab .map-bars button{display:grid;width:100%;grid-template-columns:1fr auto;text-align:left;gap:2px 4px;align-items:baseline;padding:7px 0;line-height:1.4}
+.lab .map-bars b{font:13px var(--mono)}
+.lab .map-bars i{grid-column:1/-1;background:var(--tone);height:4px;min-width:2px;margin-top:4px}
+.lab .map-bars button[aria-pressed=true],.lab .map-bars button:hover{color:var(--tone)}
+.lab .map-bars button:focus-visible{outline-offset:-1px}
+.lab .conf{height:120px;display:flex;align-items:flex-end;position:relative;border-bottom:var(--sep);gap:3px;margin:0 0 28px}
+.lab .conf div{flex:1;height:100%;display:flex;align-items:flex-end}
+.lab .conf span{position:relative;width:100%;background:var(--aqua)}
+.lab .conf em{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font:12px/1.8 var(--mono);color:var(--paper)}
+.lab .conf small{position:absolute;top:100%;font-family:var(--mono)}
+.lab .conf small:nth-of-type(2){left:50%;transform:translateX(-50%)}
+.lab .conf small:last-of-type{right:0}
+.lab .map-focus{border-top:var(--sep);margin-top:18px;padding-top:14px;font-size:14px}
+.lab .map-focus p{margin-top:7px}
+.lab-method{padding:16px 0;line-height:1.9;max-width:75em}
+.lab-method summary{color:var(--gold);font-size:15px;min-height:38px}
+.lab-method p{margin:8px 0}
+.lab .effect{color:var(--gold);font:clamp(38px,4.6vw,78px)/1.15 var(--mono);letter-spacing:-.055em;margin:14px 0 7px}
+.lab .effect small{font-size:.4em;color:inherit;letter-spacing:0}
+.lab .ci{color:var(--ash);font:14px/1.65 var(--mono)}
+.lab .interpret{border-left:2px solid var(--seal);padding-left:14px;margin:20px 0}
+.lab .readout{display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between;margin:16px 0;font-size:14px}
+.lab .readout b{display:block;font:20px/1.6 var(--mono)}
+.lab .readout div+div b{color:var(--aqua)}
+.lab .histogram,.lab .people{display:block;width:100%;height:auto;margin:12px 0}
+.lab .legend-line{display:flex;gap:5px 20px;flex-wrap:wrap;color:var(--ash);font-size:13px;margin:12px 0}
+.lab .legend-line b:before{content:"";display:inline-block;width:15px;height:9px;margin-right:7px;background:var(--gold)}
+.lab .legend-line b+b:before{background:#94cec66b;border-block:1px solid var(--aqua)}
+.lab .legend-line b:last-child:before{height:2px;vertical-align:middle;background:var(--aqua)}
+.lab .reading{font-size:14px;padding:10px 0;min-height:62px;color:var(--ash)}
+.lab .brush{accent-color:var(--gold);width:100%;margin:0;min-height:28px;cursor:pointer}
+.lab .related{display:flex;gap:8px 30px;flex-wrap:wrap;padding:18px 0}
+.lab .related a{display:inline-flex;align-items:center;min-height:36px}
+.lab .lab-people{border-top:var(--sep);margin-top:16px;padding-top:14px}
+@media(max-width:900px){
+ .lab-split{grid-template-columns:minmax(0,1.1fr) minmax(260px,1fr)}
+ .lab .choices strong{width:100%}
+ .lab-bar{align-items:flex-end}
+ .lab .choices button,.lab .open-file{padding:6px 10px}
+}
+@media(max-width:705px){
+ .lab-split{display:block}
+ .lab-split>aside{border-left:none;border-top:var(--sep);padding-left:0}
+ .lab-split>section{padding-right:0}
+ .lab .map-frame{height:clamp(270px,86vw,420px)}
+ .lab h2{font-size:18px}
+ .lab .choices button{padding:4px 9px;font-size:14px}
+ .lab .open-file{font-size:14px;width:100%}
+ .lab .choices{gap:6px;width:100%}
+ .lab .choices button{flex:1;white-space:nowrap;padding-inline:4px;font-size:13px}
+ .lab .fig-head{gap:2px 8px}
+ .lab .map-bars{max-height:none}
+ .lab .map-bars b{font-size:12px}
+ .lab .map-bars button{font-size:14px}
+ .lab .map-focus{font-size:13px}
+ .lab .conf em{font-size:11px}
+ .lab .effect{font-size:52px}
+ .lab .privacy button{min-height:32px}
+ .lab .related{display:grid;gap:4px}
+}

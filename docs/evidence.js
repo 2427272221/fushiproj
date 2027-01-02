@@ -1,10 +1,11 @@
 // 仅在进入证据视图时加载。保留 28A 原编号和 26B 的四组分对照。
+import {prepareNetwork} from './network.js?v=43';
 const additions=new Set(['41A','41B','41C']);
 let resources;
-function style(){
+function style(file){
   const link=document.createElement('link');
   link.rel='stylesheet';
-  link.href=new URL('./evidence.css?v=35a',import.meta.url);
+  link.href=new URL(file,import.meta.url);
   return new Promise((resolve,reject)=>{
     link.onload=resolve;
     link.onerror=()=>{link.remove();reject(Error('证据页样式加载失败'))};
@@ -16,14 +17,14 @@ export async function prepareEvidence(ui){
     fetch(new URL('./evidence.json?v=42',import.meta.url)).then(r=>{
       if(!r.ok)throw Error('证据表加载失败');
       return r.json();
-    }),style()
+    }),prepareNetwork(),style('./evidence.css?v=35a'),style('./network.css?v=43')
   ]).catch(e=>{resources=null;throw e});
-  const [data]=await resources;
+  const [data,network]=await resources;
   const ids=new Set(data.claims.map(r=>r.id));
   if(ids.size!==57||data.claims.length!==ids.size||data.negatives.length!==27||data.comparison.length!==9||
      data.claims.some((r,i)=>r.id!=='E'+String(i+1).padStart(2,'0')||!/^[ABC]$/.test(r.grade))||
      data.negatives.some(r=>r.id.split(' ').some(id=>!ids.has(id))))throw Error('证据表不完整');
-  return ()=>show(ui,data);
+  return ()=>show({...ui,network},data);
 }
 
 const grades=[
@@ -46,7 +47,7 @@ const followUp={
   E46:'E54',E47:'E49',E48:'E53',E49:'E50',E50:'E54'
 };
 const destinationLabels={atlas:'图谱',compare:'组成',chord:'通讯',space:'空间',gene:'基因'};
-function show({scene,note,heading,safe,routeHref},{claims,negatives,comparison}){
+function show({scene,note,heading,safe,routeHref,network},{claims,negatives,comparison}){
   const recentIds=new Set(claims.filter(r=>additions.has(r.tasks)).map(r=>r.id));
   const newLimits=negatives.filter(row=>additions.has(row.tasks));
   heading('证据分级','证据总览　/　更新至 41C',[['结论',claims.length],['阴性与限制',negatives.length],['跨癌种对照',comparison.length+' 格']]);
@@ -66,6 +67,8 @@ function show({scene,note,heading,safe,routeHref},{claims,negatives,comparison})
         <p><b>观察</b>${safe(r.evidence)}</p>
         <p><b>边界</b>${safe(r.boundary)}</p>
         <div>任务 ${safe(r.tasks)} ${link} ${r.id==='E20'?'（历史计时仅涵盖 24A 与其基线）':''}
+          ${r.id==='E56'?'<a href="?view=perturb&target=FOXP3">41D · FOXP3 扰动 ↗</a>':''}
+          ${r.id==='E23'?'<a href="?view=map">打开参考映射 ↗</a>':''}
           ${next?`<button type="button" data-ref="${next}">后续复核 ${next} ↗</button>`:''}
           ${r.id==='E13'?'<button type="button" data-ref="E57">三队列 E57 ↗</button>':''}
           ${r.id==='E08'||r.id==='E22'?'<button type="button" data-ref="N27">下游检验 N27 ↗</button>':''}</div>
@@ -81,6 +84,7 @@ function show({scene,note,heading,safe,routeHref},{claims,negatives,comparison})
         <p>${safe(r.result)}</p>
         <p><b>可解读为</b>${safe(r.means)}</p>
         <p><b>推断边界</b>${safe(r.does_not_mean)}</p>
+        ${numbers.get(r)==='N27'?'<a href="?view=perturb&target=IL10RA">41D · IL10RA 扰动 ↗</a>':''}
         ${r.id.split(' ').map(id=>`<button type="button" data-ref="${id}">回看 ${id} ↗</button>`).join('')}
       </article>`).join('')}</div></section>`;
   }).join('');
@@ -89,6 +93,7 @@ function show({scene,note,heading,safe,routeHref},{claims,negatives,comparison})
       ${sections.map(([key,label],i)=>`<button type="button" data-part="${key}" aria-controls="ev-${key}" aria-pressed="${i===0}">${label}</button>`).join('')}
       <button type="button" data-recent aria-pressed="false" aria-controls="ev-claims ev-negative">只看新增</button>
     </div>
+    <section class="network" aria-label="证据网络"></section>
     <section id="ev-claims">
       <h2>三个肺腺癌队列中，Treg 和 B 谱系相对增加，NK 相对减少。</h2>
       <p class="ev-lead">Kim 和 Leader 队列的三项变化均通过校正。He 队列只有 5 对患者，三项中位数同向，但双侧精确检验最小 p 为 0.0625，只能支持方向。</p>
@@ -129,7 +134,18 @@ function show({scene,note,heading,safe,routeHref},{claims,negatives,comparison})
   const all=q=>[...root.querySelectorAll(q)];
   const input=root.querySelector('input'),entries=all('.ev-entry');
   const recent=root.querySelector('[data-recent]');
-  let grade='',latest=false;
+  let grade='',latest=false,partKey='claims';
+  const net=network(root.querySelector('.network'),{claims,negatives,safe,select(mode){
+    grade=mode==='B'&&grade!=='B'?'B':'';
+    input.value='';
+    section(mode==='N'&&partKey!=='negative'?'negative':'claims');
+    setRecent(mode==='new'&&!latest);
+  }});
+  function syncNetwork(){
+    const ids=partKey==='negative'?[]:entries.filter(el=>!el.hidden).map(el=>el.id.slice(3));
+    if(partKey==='negative'||(!grade&&!input.value.trim()))for(const card of all('.ev-neg article'))if(!card.hidden)ids.push(card.id.slice(3));
+    net.paint({ids,grade,latest,part:partKey});
+  }
   function filter(){
     const term=input.value.trim().toLowerCase();
     let n=0;
@@ -141,6 +157,7 @@ function show({scene,note,heading,safe,routeHref},{claims,negatives,comparison})
     });
     root.querySelector('[role=status]').textContent=`${n} / ${claims.length} 条`;
     root.querySelector('[data-empty]').hidden=n!==0;
+    syncNetwork();
   }
   // 仅按本批编号切换两组记录，不写 URL，也不把跨癌种表当成新增结果。
   function setRecent(on){
@@ -158,12 +175,14 @@ function show({scene,note,heading,safe,routeHref},{claims,negatives,comparison})
     filter();
   }
   function section(key){
+    partKey=key;
     recent.hidden=key==='cross';
     for(const el of all('[data-part]')){
       const active=el.dataset.part===key;
       el.setAttribute('aria-pressed',String(active));
       root.querySelector('#ev-'+el.dataset.part).hidden=!active;
     }
+    syncNetwork();
   }
   input.oninput=filter;
   root.onclick=e=>{
@@ -183,6 +202,7 @@ function show({scene,note,heading,safe,routeHref},{claims,negatives,comparison})
         section(isLimit?'negative':'claims');
         const el=root.querySelector('#ev-'+ref);
         if(!isLimit)el.open=true;
+        net.choose(ref);
         (isLimit?el:el.querySelector('summary')).focus({preventScroll:true});
         el.scrollIntoView({block:'start'});
       }else input.focus();
@@ -193,6 +213,18 @@ function show({scene,note,heading,safe,routeHref},{claims,negatives,comparison})
     }
   };
   filter();
+  const deep=location.hash.match(/^#ev-([EN]\d{2})$/)?.[1];
+  if(deep&&root.querySelector('#ev-'+deep)){
+    const el=root.querySelector('#ev-'+deep);
+    section(deep[0]==='N'?'negative':'claims');
+    net.choose(deep);
+    if(deep[0]==='E')el.open=true;
+    requestAnimationFrame(()=>{
+      if(!root.isConnected)return;
+      (el.querySelector('summary')||el).focus({preventScroll:true});
+      el.scrollIntoView({block:'start'});
+    });
+  }
 }
 
 function crossTable(rows){
