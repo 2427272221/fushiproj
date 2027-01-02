@@ -95,7 +95,7 @@ function installRouteLinks(){
     commitRoute(readRouteState(url));
   });
 }
-const narrativeRoot=$('#narrative'),narrativeCanvas=$('#narrative-canvas');
+const narrativeRoot=$('#narrative');
 const narrativeReduced=matchMedia('(prefers-reduced-motion: reduce)');
 let narrativeController,narrativeModulePromise,narrativeStylePromise;
 // 封面不下载图版样式。并行获取两份样式，等待两者就绪后再测量画布。
@@ -137,9 +137,9 @@ function loadNarrativeStyles(){
   return narrativeStylePromise;
 }
 async function getNarrativeController(){
-  narrativeModulePromise??=import('./narrative.js?v=35a');
+  narrativeModulePromise??=import('./narrative.js?v=45');
   const [{createNarrativeController}]=await Promise.all([narrativeModulePromise,loadNarrativeStyles()]);
-  narrativeController??=createNarrativeController({root:narrativeRoot,canvas:narrativeCanvas,cells,colors:starTypes,anchors:anchorsCached('cluster'),reduced:narrativeReduced,presentMode,isDirectEntry});
+  narrativeController??=createNarrativeController({root:narrativeRoot,cells,colors:starTypes,anchors:anchorsCached('cluster'),reduced:narrativeReduced,presentMode,isDirectEntry});
   return narrativeController;
 }
 async function openNarrative(requested=false){
@@ -351,154 +351,8 @@ class Scatter {
   }
   reset(){this.z=1;this.dx=0;this.dy=0;this.schedule()}
   schedule(){
-    this.dismiss();
+    if(!this.o.cover)this.dismiss();
     if(!this.frame) this.frame=requestAnimationFrame(()=>{this.frame=0;this.draw()});
-  }
-  zoom(f,x=this.w/2,y=this.h/2){
-    const z=Math.min(16,Math.max(1,this.z*f)), k=z/this.z;
-    this.dx=(this.dx-x+this.w/2)*k+x-this.w/2;
-    this.dy=(this.dy-y+this.h/2)*k+y-this.h/2;
-    this.z=z;
-    if(z===1) this.reset();else this.schedule();
-  }
-  bind(){
-    const el=this.el, points=new Map();
-    let start, moved, pinch, mid;
-    const pos=e=>{const r=el.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
-    function two(){
-      const [[x,y],[u,v]]=[...points.values()];
-      return [Math.max(1,Math.hypot(x-u,y-v)),[(x+u)/2,(y+v)/2]];
-    }
-    el.onpointerdown=e=>{
-      if(e.button!==0)return;
-      el.setPointerCapture(e.pointerId);
-      const p=pos(e);
-      points.set(e.pointerId,p);
-      start=p;moved=points.size>1;
-      if(points.size===2) [pinch,mid]=two();
-      this.dismiss();
-    };
-    el.onpointermove=e=>{
-      const p=pos(e), prev=points.get(e.pointerId);
-      if(!prev){if(e.pointerType!=='touch')this.hover(...p);return}
-      points.set(e.pointerId,p);
-      if(points.size===2){
-        const [dist,center]=two();
-        this.zoom(dist/pinch,...mid);
-        this.dx+=center[0]-mid[0];this.dy+=center[1]-mid[1];
-        mid=center;pinch=dist;
-      }else if(points.size===1){
-        if(!moved&&Math.hypot(p[0]-start[0],p[1]-start[1])<4)return;
-        moved=true;
-        this.dx+=p[0]-prev[0];this.dy+=p[1]-prev[1];
-        this.schedule();
-      }
-    };
-    el.onpointerup=e=>{
-      if(!points.delete(e.pointerId))return;
-      if(!moved){
-        const i=this.hover(...pos(e),e.pointerType==='touch'?16:8);
-        if(i>=0 && this.o.click) this.o.click(i);
-      }
-    };
-    el.onpointercancel=el.onlostpointercapture=e=>points.delete(e.pointerId);
-    el.onpointerleave=e=>{if(e.pointerType!=='touch')this.dismiss()};
-    el.onwheel=e=>{e.preventDefault();this.zoom(Math.exp(-Math.sign(e.deltaY)*.2),...pos(e))};
-    el.onkeydown=e=>{
-      if(e.key==='Escape')this.dismiss();
-      const action={'+':()=>this.zoom(1.3),'=':()=>this.zoom(1.3),'-':()=>this.zoom(.77),'0':()=>this.reset(),
-        ArrowLeft:()=>this.dx+=26,ArrowRight:()=>this.dx-=26,ArrowUp:()=>this.dy+=26,ArrowDown:()=>this.dy-=26}[e.key];
-      if(action){e.preventDefault();action();this.schedule()}
-    };
-    const actions={plus:()=>this.zoom(1.4),minus:()=>this.zoom(1/1.4),reset:()=>this.reset(),save:()=>this.save()};
-    $$('[data-act]').forEach(b=>b.onclick=actions[b.dataset.act]);
-  }
-  // 透镜从原始 spot 坐标重画，复用色阶和 TLS 边界，不放大已栅格化的屏幕像素。
-  inspectSpot(i){
-    if(this.spot===i)return;
-    const {d,o,w,h,ratio,sx,sy}=this;
-    const x=this.left+sx*d.x[i],y=this.top+sy*d.y[i];
-    const size=Math.min(182,Math.floor(w*.42),Math.floor(h*.56)),mid=size/2;
-    const glass=this.bubble;
-    const lens=$('canvas',glass),mark=$('.spot-target');
-    const left=x<w/2?Math.min(w-size-5,x+22):Math.max(5,x-size-22);
-    // 缩放控件占据右下角。小屏放大镜靠边时，为控件留出空间。
-    const limit=left+size>w-60?h-132-size:h-size-6;
-    glass.style.left=left+'px';
-    glass.style.top=Math.max(5,Math.min(limit,y-mid))+'px';
-    glass.style.width=glass.style.height=size+'px';
-    const pixels=Math.round(size*ratio);
-    if(lens.width!==pixels||lens.height!==pixels)lens.width=lens.height=pixels;
-    const c=lens.getContext('2d');
-    c.setTransform(pixels/size,0,0,pixels/size,0,0);
-    c.fillStyle='#1b1a21';c.fillRect(0,0,size,size);
-    this.spots(c,d,mid-3*sx*d.x[i],mid-3*sy*d.y[i],3*sx,3*sy,size,size);
-    // 同心双描边在最浅和最深色阶都可辨认，保留圆心的真实权重颜色。
-    const r=Math.min(mid*.45,3*this.radius+2);
-    c.beginPath();c.arc(mid,mid,r,0,Math.PI*2);
-    c.strokeStyle='#fff';c.lineWidth=4;c.stroke();
-    c.strokeStyle='#123347';c.lineWidth=1.7;c.stroke();
-    mark.style.left=x+'px';mark.style.top=y+'px';
-    mark.style.width=mark.style.height=Math.max(13,2*this.radius+5)+'px';
-    glass.hidden=mark.hidden=false;
-    this.spot=i;
-    $('#spot-info').innerHTML=o.tip(i);
-  }
-  dismiss(){
-    if(this.bubble)this.bubble.hidden=true;
-    this.preview(null);
-    if(this.spot!=null){
-      this.spot=null;
-      $('.spot-target').hidden=true;
-      $('#spot-info').textContent=this.o.hint;
-    }
-  }
-  // 悬停只绘制临时图层，不改变已选簇、基因着色或可分享的 URL。
-  preview(key,groups=this.d.cluster){
-    const {o,d,el,ratio,left,top,sx,sy}=this;
-    if(key==null){
-      if(this.highlight)this.highlight.hidden=true;
-      this.previewKey=null;
-      return;
-    }
-    if(o.kind!=='atlas'||o.cover||o.values||!sx||this.frame)return;
-    if(this.previewKey===key&&this.previewGroups===groups)return;
-    this.previewKey=key;this.previewGroups=groups;
-    if(!this.highlight){
-      this.highlight=document.createElement('canvas');
-      this.highlight.className='beacon';
-      this.highlight.setAttribute('aria-hidden','true');
-      el.after(this.highlight);
-    }
-    const layer=this.highlight;
-    layer.width=el.width;layer.height=el.height;
-    const palette=groups===o.groups?o.palette:starClusters;
-    drawStars(layer.getContext('2d'),d,groups,palette,ratio,left,top,sx,sy,key,true);
-    layer.hidden=false;
-  }
-  hover(x,y,r=8){
-    if(!this.sx||this.frame)return -1;
-    if(this.o.space)r=Math.max(r,this.radius*1.35);
-    const d=this.d,b=this.bubble;
-    let best=Math.max(r,this.radius)**2, found=-1;
-    for(let i=0;i<d.n;i++){
-      const u=d.x[i]*this.sx+this.left-x;
-      if(u*u>best)continue;
-      const v=d.y[i]*this.sy+this.top-y,dist=u*u+v*v;
-      if(dist<=best){found=i;best=dist}
-    }
-    if(this.o.space){
-      if(found<0)this.dismiss();else this.inspectSpot(found);
-      return found;
-    }
-    this.preview(found<0?null:d.cluster[found]);
-    b.hidden=found<0;
-    if(found>=0){
-      b.innerHTML=this.o.tip(found);
-      b.style.left=Math.max(4,Math.min(this.w-b.offsetWidth-5,x+14))+'px';
-      b.style.top=Math.max(4,y>b.offsetHeight+18?y-b.offsetHeight-12:Math.min(y+16,this.h-b.offsetHeight-4))+'px';
-    }
-    return found;
   }
   draw(){
     const {ctx:c,w,h,ratio,d,o,z}=this;
@@ -584,66 +438,7 @@ class Scatter {
     }
     c.restore();
   }
-  spots(c,d,l,t,sx,sy,width=this.w,height=this.h){
-    const r=d.pitch*sx*.44;
-    const circle=(i,rad,color)=>{
-      const x=l+sx*d.x[i],y=t+sy*d.y[i];
-      if(x< -rad||x>this.w+rad||y< -rad||y>this.h+rad)return;
-      c.beginPath();c.arc(x,y,rad,0,Math.PI*2);c.fillStyle=color;c.fill();
-    };
-    if(this.o.tls){
-      for(const i of d.region)circle(i,r*1.65+2.4,'#cf6415');
-      for(const i of d.region)circle(i,r*1.65,'#261f21');
-    }
-    const palette=getRamp();
-    for(let i=0;i<d.n;i++)circle(i,r,palette[this.o.groups[i]]);
-  }
-  labels(c,labels,l,t,sx,sy){
-    const small=this.w<550, used=[];
-    c.font='600 '+(small?10:12)+'px "Microsoft YaHei",sans-serif';
-    c.textAlign='center';c.textBaseline='middle';
-    for(const [u,v,name,key] of labels){
-      if(this.o.focus!=null&&this.o.focus!==key)continue;
-      const x=l+sx*u,y=t+sy*v;
-      if(x<0||y<0||x>this.w||y>this.h)continue;
-      const a=c.measureText(name).width/2+(small?4:7),b=small?8:10;
-      const cx=Math.max(a+5,Math.min(this.w-a-5,x));
-      let cy,ok=false;
-      for(const off of [0,-2*b-3,2*b+3,-4*b-6,4*b+6]){
-        cy=Math.min(this.h-b-3,Math.max(b+3,y+off));
-        if(used.every(([X,Y,A])=>Math.abs(X-cx)>a+A+2||Math.abs(Y-cy)>2*b+2)){ok=true;break}
-      }
-      if(!ok)continue;
-      used.push([cx,cy,a]);
-      if(Math.abs(y-cy)>b){
-        c.strokeStyle='#748d98';c.lineWidth=1;c.beginPath();c.moveTo(x,y);c.lineTo(cx,cy);c.stroke();
-      }
-      if(this.o.kind==='atlas'&&!this.o.values){
-        // 用薄雾底隔开密集高亮点，标签开关仍可还原完整点云。
-        roundedRect(c,cx-a+1,cy-b+1,2*a-2,2*b-2,3);
-        c.fillStyle='#070d19bb';c.fill();
-        c.lineJoin='round';c.strokeStyle='#070d19';c.lineWidth=small?2.5:3.5;
-        c.strokeText(name,cx,cy);
-        c.fillStyle='#f0f3f5';c.fillText(name,cx,cy);
-        continue;
-      }
-      roundedRect(c,cx-a,cy-b,2*a,2*b,5);
-      c.fillStyle='rgba(255,255,255,.91)';c.fill();
-      c.fillStyle='#16354a';c.fillText(name,cx,cy+.5);
-    }
-  }
-  save(){
-    const out=document.createElement('canvas'),r=this.ratio;
-    out.width=this.el.width;out.height=this.el.height+Math.ceil(72*r);
-    const c=out.getContext('2d');
-    c.fillStyle='white';c.fillRect(0,0,out.width,out.height);c.drawImage(this.el,0,36*r);
-    c.scale(r,r);c.fillStyle='#16354a';c.font='bold 14px sans-serif';
-    c.fillText(this.o.desc,15,25,this.w-30);
-    c.fillStyle='#476276';c.font='12px sans-serif';
-    c.fillText((this.o.foot||'GSE131907 · UMAP')+'   /   pub.kk',15,this.h+56,this.w-30);
-    const a=document.createElement('a');
-    a.download='LUAD-'+this.o.kind+'.png';a.href=out.toDataURL();a.click();
-  }
+
 }
 
 // 定版 cells.bin 的簇中位点，按簇号排列。两轴分别取右中位数，y 翻转后再取。
@@ -684,7 +479,7 @@ const anchorSets={};
 const anchorsCached=key=>anchorSets[key]??(anchorSets[key]=anchors(key));
 async function atlasView(state,seq) {
   if(document.body.classList.contains('cover'))return ()=>showAtlas(state);
-  const mod=await import('./explore.js?v=43');
+  const mod=await import('./explore.js?v=45');
   const projection=state.gene?await mod.loadGeneProjection(state.gene,seq):null;
   if(seq!==sequence)return;
   return ()=>mod.exploreAtlas(state,projection);
@@ -701,6 +496,14 @@ function prepareCover(){
   const w=el.clientWidth,h=el.clientHeight;
   if(!w||!h)return;
   el.width=Math.round(w*ratio);el.height=Math.round(h*ratio);
+  if(raster){
+    const pixels=el.width*el.height;
+    metadata.then(({n})=>{
+      if(raster&&pixels<=5000000){
+        try{scratch(((9*n+3)&~3)+1024+4*pixels)}catch{/* 绘制时仍会检查实际尺寸。 */}
+      }
+    });
+  }
   const ctx=el.getContext("2d",{alpha:false,willReadFrequently:true});
   if(ctx){ctx.font=(w<500?"11":"13")+'px "Microsoft YaHei",sans-serif';ctx.measureText("巨噬细胞")}
 }
@@ -721,7 +524,7 @@ async function detailView(state,seq){
     const page=state.view==='map'?import('./map.js?v=43'):import('./perturb.js?v=43');
     return (await page).prepare({scene,heading,note,atlas,cells,starTypes,clusterMedians,safe});
   }
-  const mod=await import('./explore.js?v=43');
+  const mod=await import('./explore.js?v=45');
   return mod[state.view+'View'](state,seq);
 }
 // 20A · 仅桌面精细指针启用。换视图、离开窗口或更改系统偏好时立即撤掉临时状态。
@@ -839,7 +642,7 @@ async function route(){
     else scene.innerHTML=status;
   },180);
   try {
-    if(cover){syncNav();if(seq===1)prepareCover();await initial}
+    if(cover){if(seq===1)prepareCover();else syncNav();await initial}
     else await Promise.all([initial,loadViewStyles()]);
     if(seq!==sequence)return;
     const linked=linkedState(state);

@@ -357,81 +357,6 @@ header .plain:hover,.repo:hover,nav a:hover,footer a:hover{text-decoration:under
     if(!location.search&&!location.hash)document.body.classList.add('cover');
   </script>
   <section id="narrative" hidden aria-label="滚动叙事证据链">
-    <div class="narrative-stage">
-      <div class="narrative-head">
-        <div>
-          <div class="narrative-kicker">LUAD ATLAS　 /　 pub.kk</div>
-          <h1>肺腺癌图谱</h1>
-        </div>
-        <div class="narrative-progress" role="group" aria-label="叙事幕进度">
-          <button type="button" data-narrative-step="0" aria-label="第 1 幕" aria-current="step"></button>
-          <button type="button" data-narrative-step="1" aria-label="第 2 幕"></button>
-          <button type="button" data-narrative-step="2" aria-label="第 3 幕"></button>
-          <button type="button" data-narrative-step="3" aria-label="第 4 幕"></button>
-          <button type="button" data-narrative-step="4" aria-label="第 5 幕"></button>
-          <span><b id="narrative-count" aria-live="polite">1</b> / 5</span>
-        </div>
-        <span class="present-hint" aria-hidden="true">← → 方向键逐幕推进</span>
-      </div>
-      <div class="narrative-canvas-wrap">
-        <canvas id="narrative-canvas" aria-label="滚动叙事 UMAP 舞台"></canvas>
-        <div class="narrative-annotation" id="narrative-annotation"></div>
-      </div>
-      <div class="narrative-legend"></div>
-      <div class="narrative-boundary">证据边界：配对结果是回收细胞的相对比例，不能推出绝对细胞数；空间图来自独立肺鳞癌切片，TLS 仍是候选。</div>
-      <a class="narrative-direct" href="?view=atlas">直接探索 <span aria-hidden="true">↗</span></a>
-      <div class="narrative-steps">
-        <article class="narrative-step" data-narrative-index="0" tabindex="-1">
-          <p class="narrative-overline">01　/　全景</p>
-          <h2>在肺腺癌里，<br>谁的占比变了？</h2>
-          <p class="narrative-sentence">每个点代表一个细胞。</p>
-          <p class="narrative-sentence">把肿瘤与远端正常肺配对，看看哪些细胞群在两侧占比不同。</p>
-          <figure class="narrative-caption"><figcaption>全图参照</figcaption><div><b>26</b><span>细胞簇</span><b>16</b><span>大类</span><b>96,699</b><span>质控后细胞</span></div></figure>
-          <p class="narrative-footnote">相对占比下降不能推出绝对细胞数减少。</p>
-          <p class="narrative-source">来源：`notes/12_integrated_report.md`，方法与全图规模。</p>
-        </article>
-        <article class="narrative-step" data-narrative-index="1" tabindex="-1">
-          <p class="narrative-overline">02　/　调节性 T 细胞</p>
-          <h2>肿瘤侧，<br><em>Treg</em> 占比更高。</h2>
-          <p class="narrative-sentence">沿着金色的点，找到调节性 T 细胞。</p>
-          <p class="narrative-sentence">同一组配对中，B 谱系的相对占比也更高。</p>
-          <figure class="narrative-caption"><figcaption>配对主分析</figcaption><div><small>Treg 相对比例差</small><b>+3.58 pp</b></div><div><small>B 谱系相对比例差</small><b>+5.61 pp</b></div><div><small>q 值</small><b>0.0156 / 0.0104</b></div></figure>
-          <p class="narrative-footnote">相对占比下降不能推出绝对细胞数减少。q 值沿用 `effects.json` 中的原文精度，与配对组成视图一致，避免在第四位小数上产生舍入差异。</p>
-          <p class="narrative-source">来源：`notes/12_integrated_report.md` 表 2；`docs/data/effects.json` type 3。</p>
-        </article>
-        <article class="narrative-step" data-narrative-index="2" tabindex="-1">
-          <p class="narrative-overline">03　/　原簇 3</p>
-          <h2>另一群细胞，<br>相对占比<em>更低</em>。</h2>
-          <p class="narrative-sentence">这里的 NK 与细胞毒 T 混在同一簇。</p>
-          <p class="narrative-sentence">灰色表示混合群占比下降，无法单独归因于 NK。</p>
-          <figure class="narrative-caption"><figcaption>原簇 3 混合群</figcaption><div><small>相对比例差</small><b>−10.96 pp</b></div><div><small>ΔCLR</small><b>−1.336</b></div><div><small>q 值</small><b>0.01875</b></div></figure>
-          <p class="narrative-footnote">相对占比下降不能推出绝对细胞数减少。q 值沿用 `effects.json` 中的原文精度，与配对组成视图一致，避免在第四位小数上产生舍入差异。</p>
-          <p class="narrative-source">来源：`notes/12_integrated_report.md` 表 2；原簇 3 共 10,043 个细胞，含 NK 与细胞毒 T。</p>
-        </article>
-        <article class="narrative-step" data-narrative-index="3" tabindex="-1">
-          <p class="narrative-overline">04　/　空间线索</p>
-          <h2><em>B 谱系</em>在哪里<br>聚在一起？</h2>
-          <p class="narrative-sentence">换到一张独立肺鳞癌切片，B、T 与 CXCL13 在一些位置同时出现。</p>
-          <p class="narrative-sentence">这些位置指向一个值得复核的 TLS 候选区。</p>
-          <figure class="narrative-caption"><figcaption>全图与空间探索</figcaption><div><small>全图相对比例差</small><b>+5.61 pp</b></div><div><small>候选区 spot</small><b>142</b></div><div><small>CD79A 检出</small><b>100 / 142</b></div></figure>
-          <p class="narrative-footnote">模型权重仅用于探索定位，无法直接读作细胞比例。B 谱系聚集区仍需病理复核。</p>
-          <p class="narrative-source">来源：`notes/13_tls_ilc.md`（142 / 3,716 spot，CD79A 100 / 142）；`notes/12_integrated_report.md` 表 2。</p>
-        </article>
-        <article class="narrative-step" data-narrative-index="4" tabindex="-1">
-          <p class="narrative-overline">05　/　跨队列互证</p>
-          <h2>换一批样本，<br><em>方向仍然一致。</em></h2>
-          <p class="narrative-sentence">独立队列中，Treg 与 B 谱系占比上升，NK 占比下降。</p>
-          <p class="narrative-sentence">组织表达签名也同向，仍不能推断因果。</p>
-          <div class="narrative-cohorts">
-            <div><strong>23 对</strong><span>GSE154826</span><small>Treg +0.645 · NK −1.347 · B +1.206　<br>三项 q ≤ 5.96×10⁻⁶，22/23 同向</small></div>
-            <div><strong>509 例</strong><span>TCGA-LUAD</span><small>Treg / B 签名高，细胞毒淋巴低　<br>58 对自身配对同向：53 / 45 / 45</small></div>
-          </div>
-          <p class="narrative-footnote">LIANA 排名未做置换。另对表达分数做置换检验，7 条展示方向的肿瘤池富集 q 均约 0.00022，患者配对差异 q 均为 0.312。两类检验分别校正 81 个方向，不能据此推断受体结合或通路活性。</p>
-          <p class="narrative-source">来源：`notes/14_replication.md` 表；`notes/17_tcga_bridge.md` 表 17A。</p>
-          <a class="narrative-finish" href="?view=atlas">结束叙事，进入探索器 <span aria-hidden="true">→</span></a>
-        </article>
-      </div>
-    </div>
   </section>
   <a class="skip" href="#content">跳到图谱内容</a>
   <header>
@@ -446,13 +371,13 @@ header .plain:hover,.repo:hover,nav a:hover,footer a:hover{text-decoration:under
             <circle cx="28" cy="12" r="3" fill="var(--gold)" stroke="none"/>
           </svg>
         </a>
-        <a href="#atlas" class="brand" aria-label="肺腺癌图谱首页">肺腺癌图谱<small>LUAD ATLAS</small></a>
+        <a href="?view=atlas" class="brand" aria-label="肺腺癌图谱首页">肺腺癌图谱<small>LUAD ATLAS</small></a>
       </div>
       <nav aria-label="图谱视图">
-        <a href="#atlas" data-page="atlas" aria-label="01 UMAP 图谱"><span>01</span>图谱</a>
-        <a href="#compare" data-page="compare" aria-label="02 组成对比"><span>02</span>组成</a>
-        <a href="#gene" data-page="gene" aria-label="03 基因查询"><span>03</span>基因</a>
-        <a href="#space" data-page="space" aria-label="04 空间视图"><span>04</span>空间</a>
+        <a href="?view=atlas" data-page="atlas" aria-label="01 UMAP 图谱"><span>01</span>图谱</a>
+        <a href="?view=compare" data-page="compare" aria-label="02 组成对比"><span>02</span>组成</a>
+        <a href="?view=gene&amp;gene=FOXP3" data-page="gene" aria-label="03 基因查询"><span>03</span>基因</a>
+        <a href="?view=space" data-page="space" aria-label="04 空间视图"><span>04</span>空间</a>
         <a href="?view=chord" data-page="chord" aria-label="05 通讯弦图"><span>05</span>通讯</a>
         <a href="?view=evidence" data-page="evidence" aria-label="06 证据分级"><span>06</span>证据</a>
         <a href="?view=map" data-page="map" aria-label="07 参考映射"><span>07</span>映射</a>
@@ -491,7 +416,7 @@ header .plain:hover,.repo:hover,nav a:hover,footer a:hover{text-decoration:under
     <div class="prose">
       <p>这张图谱展示肺腺癌肿瘤与远端正常肺的细胞组成。GSE131907 共 16 位患者、26 份样本，质控后保留 96,699 个细胞。图谱采用 30 个主成分、Harmony 校正与 Leiden 0.8 聚类。</p>
       <h3>如何读这六个视图</h3>
-      <p><b>证据分级</b> 汇总 57 条结论与 27 条阴性及限制，按证据覆盖范围分级。「只看新增」在结论中显示 41B、41C，在阴性与限制中显示 41A。跨癌种表按四组分计算 ΔCLR，不能与全图谱 16 类效应或原始占比直接换算。</p>
+      <p><b>证据分级</b> 汇总 58 条结论与 29 条阴性及限制，按证据覆盖范围分级。「只看新增」在结论中显示 44C 的条件性关联，在阴性与限制中显示 44A、44B 的数据边界。跨癌种表按四组分计算 ΔCLR，不能与全图谱 16 类效应或原始占比直接换算。</p>
       <p><b>UMAP</b> 中每个点代表一个细胞，邻近表示转录特征相似。簇 3 混有 NK 与细胞毒 T，簇 5 的肿瘤上皮身份需验证。簇 23–25 的 104 个细胞单列待复核。</p>
       <p><b>组成对比</b> 以 10 对手术样本为单位，比较捕获细胞的相对比例。7 项变化通过校正且在两套敏感性分析中同向。配对线只连接两侧汇总中位数。相对占比下降不能推出绝对细胞数减少。</p>
       <p><b>基因查询</b> 显示每万 UMI 归一化后取 log1p 的表达。检出指原始 UMI 大于零，均值包含零值。未检出也可能受测序深度影响。</p>
@@ -542,7 +467,7 @@ header .plain:hover,.repo:hover,nav a:hover,footer a:hover{text-decoration:under
       finally { if (!box.open && !box.dataset.deferred) box.remove() }
     })(document.getElementById('signature'));
   </script>
-<script data-entry="43">
+<script data-entry="45">
 'use strict';
 // 页面只从同源静态目录读取数据。切换视图会销毁旧画布，并屏蔽迟到的异步结果。
 const $ = (q, root = document) => root.querySelector(q);
@@ -640,7 +565,7 @@ function installRouteLinks(){
     commitRoute(readRouteState(url));
   });
 }
-const narrativeRoot=$('#narrative'),narrativeCanvas=$('#narrative-canvas');
+const narrativeRoot=$('#narrative');
 const narrativeReduced=matchMedia('(prefers-reduced-motion: reduce)');
 let narrativeController,narrativeModulePromise,narrativeStylePromise;
 // 封面不下载图版样式。并行获取两份样式，等待两者就绪后再测量画布。
@@ -682,9 +607,9 @@ function loadNarrativeStyles(){
   return narrativeStylePromise;
 }
 async function getNarrativeController(){
-  narrativeModulePromise??=import('./narrative.js?v=35a');
+  narrativeModulePromise??=import('./narrative.js?v=45');
   const [{createNarrativeController}]=await Promise.all([narrativeModulePromise,loadNarrativeStyles()]);
-  narrativeController??=createNarrativeController({root:narrativeRoot,canvas:narrativeCanvas,cells,colors:starTypes,anchors:anchorsCached('cluster'),reduced:narrativeReduced,presentMode,isDirectEntry});
+  narrativeController??=createNarrativeController({root:narrativeRoot,cells,colors:starTypes,anchors:anchorsCached('cluster'),reduced:narrativeReduced,presentMode,isDirectEntry});
   return narrativeController;
 }
 async function openNarrative(requested=false){
@@ -896,154 +821,8 @@ class Scatter {
   }
   reset(){this.z=1;this.dx=0;this.dy=0;this.schedule()}
   schedule(){
-    this.dismiss();
+    if(!this.o.cover)this.dismiss();
     if(!this.frame) this.frame=requestAnimationFrame(()=>{this.frame=0;this.draw()});
-  }
-  zoom(f,x=this.w/2,y=this.h/2){
-    const z=Math.min(16,Math.max(1,this.z*f)), k=z/this.z;
-    this.dx=(this.dx-x+this.w/2)*k+x-this.w/2;
-    this.dy=(this.dy-y+this.h/2)*k+y-this.h/2;
-    this.z=z;
-    if(z===1) this.reset();else this.schedule();
-  }
-  bind(){
-    const el=this.el, points=new Map();
-    let start, moved, pinch, mid;
-    const pos=e=>{const r=el.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
-    function two(){
-      const [[x,y],[u,v]]=[...points.values()];
-      return [Math.max(1,Math.hypot(x-u,y-v)),[(x+u)/2,(y+v)/2]];
-    }
-    el.onpointerdown=e=>{
-      if(e.button!==0)return;
-      el.setPointerCapture(e.pointerId);
-      const p=pos(e);
-      points.set(e.pointerId,p);
-      start=p;moved=points.size>1;
-      if(points.size===2) [pinch,mid]=two();
-      this.dismiss();
-    };
-    el.onpointermove=e=>{
-      const p=pos(e), prev=points.get(e.pointerId);
-      if(!prev){if(e.pointerType!=='touch')this.hover(...p);return}
-      points.set(e.pointerId,p);
-      if(points.size===2){
-        const [dist,center]=two();
-        this.zoom(dist/pinch,...mid);
-        this.dx+=center[0]-mid[0];this.dy+=center[1]-mid[1];
-        mid=center;pinch=dist;
-      }else if(points.size===1){
-        if(!moved&&Math.hypot(p[0]-start[0],p[1]-start[1])<4)return;
-        moved=true;
-        this.dx+=p[0]-prev[0];this.dy+=p[1]-prev[1];
-        this.schedule();
-      }
-    };
-    el.onpointerup=e=>{
-      if(!points.delete(e.pointerId))return;
-      if(!moved){
-        const i=this.hover(...pos(e),e.pointerType==='touch'?16:8);
-        if(i>=0 && this.o.click) this.o.click(i);
-      }
-    };
-    el.onpointercancel=el.onlostpointercapture=e=>points.delete(e.pointerId);
-    el.onpointerleave=e=>{if(e.pointerType!=='touch')this.dismiss()};
-    el.onwheel=e=>{e.preventDefault();this.zoom(Math.exp(-Math.sign(e.deltaY)*.2),...pos(e))};
-    el.onkeydown=e=>{
-      if(e.key==='Escape')this.dismiss();
-      const action={'+':()=>this.zoom(1.3),'=':()=>this.zoom(1.3),'-':()=>this.zoom(.77),'0':()=>this.reset(),
-        ArrowLeft:()=>this.dx+=26,ArrowRight:()=>this.dx-=26,ArrowUp:()=>this.dy+=26,ArrowDown:()=>this.dy-=26}[e.key];
-      if(action){e.preventDefault();action();this.schedule()}
-    };
-    const actions={plus:()=>this.zoom(1.4),minus:()=>this.zoom(1/1.4),reset:()=>this.reset(),save:()=>this.save()};
-    $$('[data-act]').forEach(b=>b.onclick=actions[b.dataset.act]);
-  }
-  // 透镜从原始 spot 坐标重画，复用色阶和 TLS 边界，不放大已栅格化的屏幕像素。
-  inspectSpot(i){
-    if(this.spot===i)return;
-    const {d,o,w,h,ratio,sx,sy}=this;
-    const x=this.left+sx*d.x[i],y=this.top+sy*d.y[i];
-    const size=Math.min(182,Math.floor(w*.42),Math.floor(h*.56)),mid=size/2;
-    const glass=this.bubble;
-    const lens=$('canvas',glass),mark=$('.spot-target');
-    const left=x<w/2?Math.min(w-size-5,x+22):Math.max(5,x-size-22);
-    // 缩放控件占据右下角。小屏放大镜靠边时，为控件留出空间。
-    const limit=left+size>w-60?h-132-size:h-size-6;
-    glass.style.left=left+'px';
-    glass.style.top=Math.max(5,Math.min(limit,y-mid))+'px';
-    glass.style.width=glass.style.height=size+'px';
-    const pixels=Math.round(size*ratio);
-    if(lens.width!==pixels||lens.height!==pixels)lens.width=lens.height=pixels;
-    const c=lens.getContext('2d');
-    c.setTransform(pixels/size,0,0,pixels/size,0,0);
-    c.fillStyle='#1b1a21';c.fillRect(0,0,size,size);
-    this.spots(c,d,mid-3*sx*d.x[i],mid-3*sy*d.y[i],3*sx,3*sy,size,size);
-    // 同心双描边在最浅和最深色阶都可辨认，保留圆心的真实权重颜色。
-    const r=Math.min(mid*.45,3*this.radius+2);
-    c.beginPath();c.arc(mid,mid,r,0,Math.PI*2);
-    c.strokeStyle='#fff';c.lineWidth=4;c.stroke();
-    c.strokeStyle='#123347';c.lineWidth=1.7;c.stroke();
-    mark.style.left=x+'px';mark.style.top=y+'px';
-    mark.style.width=mark.style.height=Math.max(13,2*this.radius+5)+'px';
-    glass.hidden=mark.hidden=false;
-    this.spot=i;
-    $('#spot-info').innerHTML=o.tip(i);
-  }
-  dismiss(){
-    if(this.bubble)this.bubble.hidden=true;
-    this.preview(null);
-    if(this.spot!=null){
-      this.spot=null;
-      $('.spot-target').hidden=true;
-      $('#spot-info').textContent=this.o.hint;
-    }
-  }
-  // 悬停只绘制临时图层，不改变已选簇、基因着色或可分享的 URL。
-  preview(key,groups=this.d.cluster){
-    const {o,d,el,ratio,left,top,sx,sy}=this;
-    if(key==null){
-      if(this.highlight)this.highlight.hidden=true;
-      this.previewKey=null;
-      return;
-    }
-    if(o.kind!=='atlas'||o.cover||o.values||!sx||this.frame)return;
-    if(this.previewKey===key&&this.previewGroups===groups)return;
-    this.previewKey=key;this.previewGroups=groups;
-    if(!this.highlight){
-      this.highlight=document.createElement('canvas');
-      this.highlight.className='beacon';
-      this.highlight.setAttribute('aria-hidden','true');
-      el.after(this.highlight);
-    }
-    const layer=this.highlight;
-    layer.width=el.width;layer.height=el.height;
-    const palette=groups===o.groups?o.palette:starClusters;
-    drawStars(layer.getContext('2d'),d,groups,palette,ratio,left,top,sx,sy,key,true);
-    layer.hidden=false;
-  }
-  hover(x,y,r=8){
-    if(!this.sx||this.frame)return -1;
-    if(this.o.space)r=Math.max(r,this.radius*1.35);
-    const d=this.d,b=this.bubble;
-    let best=Math.max(r,this.radius)**2, found=-1;
-    for(let i=0;i<d.n;i++){
-      const u=d.x[i]*this.sx+this.left-x;
-      if(u*u>best)continue;
-      const v=d.y[i]*this.sy+this.top-y,dist=u*u+v*v;
-      if(dist<=best){found=i;best=dist}
-    }
-    if(this.o.space){
-      if(found<0)this.dismiss();else this.inspectSpot(found);
-      return found;
-    }
-    this.preview(found<0?null:d.cluster[found]);
-    b.hidden=found<0;
-    if(found>=0){
-      b.innerHTML=this.o.tip(found);
-      b.style.left=Math.max(4,Math.min(this.w-b.offsetWidth-5,x+14))+'px';
-      b.style.top=Math.max(4,y>b.offsetHeight+18?y-b.offsetHeight-12:Math.min(y+16,this.h-b.offsetHeight-4))+'px';
-    }
-    return found;
   }
   draw(){
     const {ctx:c,w,h,ratio,d,o,z}=this;
@@ -1129,66 +908,7 @@ class Scatter {
     }
     c.restore();
   }
-  spots(c,d,l,t,sx,sy,width=this.w,height=this.h){
-    const r=d.pitch*sx*.44;
-    const circle=(i,rad,color)=>{
-      const x=l+sx*d.x[i],y=t+sy*d.y[i];
-      if(x< -rad||x>this.w+rad||y< -rad||y>this.h+rad)return;
-      c.beginPath();c.arc(x,y,rad,0,Math.PI*2);c.fillStyle=color;c.fill();
-    };
-    if(this.o.tls){
-      for(const i of d.region)circle(i,r*1.65+2.4,'#cf6415');
-      for(const i of d.region)circle(i,r*1.65,'#261f21');
-    }
-    const palette=getRamp();
-    for(let i=0;i<d.n;i++)circle(i,r,palette[this.o.groups[i]]);
-  }
-  labels(c,labels,l,t,sx,sy){
-    const small=this.w<550, used=[];
-    c.font='600 '+(small?10:12)+'px "Microsoft YaHei",sans-serif';
-    c.textAlign='center';c.textBaseline='middle';
-    for(const [u,v,name,key] of labels){
-      if(this.o.focus!=null&&this.o.focus!==key)continue;
-      const x=l+sx*u,y=t+sy*v;
-      if(x<0||y<0||x>this.w||y>this.h)continue;
-      const a=c.measureText(name).width/2+(small?4:7),b=small?8:10;
-      const cx=Math.max(a+5,Math.min(this.w-a-5,x));
-      let cy,ok=false;
-      for(const off of [0,-2*b-3,2*b+3,-4*b-6,4*b+6]){
-        cy=Math.min(this.h-b-3,Math.max(b+3,y+off));
-        if(used.every(([X,Y,A])=>Math.abs(X-cx)>a+A+2||Math.abs(Y-cy)>2*b+2)){ok=true;break}
-      }
-      if(!ok)continue;
-      used.push([cx,cy,a]);
-      if(Math.abs(y-cy)>b){
-        c.strokeStyle='#748d98';c.lineWidth=1;c.beginPath();c.moveTo(x,y);c.lineTo(cx,cy);c.stroke();
-      }
-      if(this.o.kind==='atlas'&&!this.o.values){
-        // 用薄雾底隔开密集高亮点，标签开关仍可还原完整点云。
-        roundedRect(c,cx-a+1,cy-b+1,2*a-2,2*b-2,3);
-        c.fillStyle='#070d19bb';c.fill();
-        c.lineJoin='round';c.strokeStyle='#070d19';c.lineWidth=small?2.5:3.5;
-        c.strokeText(name,cx,cy);
-        c.fillStyle='#f0f3f5';c.fillText(name,cx,cy);
-        continue;
-      }
-      roundedRect(c,cx-a,cy-b,2*a,2*b,5);
-      c.fillStyle='rgba(255,255,255,.91)';c.fill();
-      c.fillStyle='#16354a';c.fillText(name,cx,cy+.5);
-    }
-  }
-  save(){
-    const out=document.createElement('canvas'),r=this.ratio;
-    out.width=this.el.width;out.height=this.el.height+Math.ceil(72*r);
-    const c=out.getContext('2d');
-    c.fillStyle='white';c.fillRect(0,0,out.width,out.height);c.drawImage(this.el,0,36*r);
-    c.scale(r,r);c.fillStyle='#16354a';c.font='bold 14px sans-serif';
-    c.fillText(this.o.desc,15,25,this.w-30);
-    c.fillStyle='#476276';c.font='12px sans-serif';
-    c.fillText((this.o.foot||'GSE131907 · UMAP')+'   /   pub.kk',15,this.h+56,this.w-30);
-    const a=document.createElement('a');
-    a.download='LUAD-'+this.o.kind+'.png';a.href=out.toDataURL();a.click();
-  }
+
 }
 
 // 定版 cells.bin 的簇中位点，按簇号排列。两轴分别取右中位数，y 翻转后再取。
@@ -1229,7 +949,7 @@ const anchorSets={};
 const anchorsCached=key=>anchorSets[key]??(anchorSets[key]=anchors(key));
 async function atlasView(state,seq) {
   if(document.body.classList.contains('cover'))return ()=>showAtlas(state);
-  const mod=await import('./explore.js?v=43');
+  const mod=await import('./explore.js?v=45');
   const projection=state.gene?await mod.loadGeneProjection(state.gene,seq):null;
   if(seq!==sequence)return;
   return ()=>mod.exploreAtlas(state,projection);
@@ -1246,6 +966,14 @@ function prepareCover(){
   const w=el.clientWidth,h=el.clientHeight;
   if(!w||!h)return;
   el.width=Math.round(w*ratio);el.height=Math.round(h*ratio);
+  if(raster){
+    const pixels=el.width*el.height;
+    metadata.then(({n})=>{
+      if(raster&&pixels<=5000000){
+        try{scratch(((9*n+3)&~3)+1024+4*pixels)}catch{/* 绘制时仍会检查实际尺寸。 */}
+      }
+    });
+  }
   const ctx=el.getContext("2d",{alpha:false,willReadFrequently:true});
   if(ctx){ctx.font=(w<500?"11":"13")+'px "Microsoft YaHei",sans-serif';ctx.measureText("巨噬细胞")}
 }
@@ -1266,7 +994,7 @@ async function detailView(state,seq){
     const page=state.view==='map'?import('./map.js?v=43'):import('./perturb.js?v=43');
     return (await page).prepare({scene,heading,note,atlas,cells,starTypes,clusterMedians,safe});
   }
-  const mod=await import('./explore.js?v=43');
+  const mod=await import('./explore.js?v=45');
   return mod[state.view+'View'](state,seq);
 }
 // 20A · 仅桌面精细指针启用。换视图、离开窗口或更改系统偏好时立即撤掉临时状态。
@@ -1384,7 +1112,7 @@ async function route(){
     else scene.innerHTML=status;
   },180);
   try {
-    if(cover){syncNav();if(seq===1)prepareCover();await initial}
+    if(cover){if(seq===1)prepareCover();else syncNav();await initial}
     else await Promise.all([initial,loadViewStyles()]);
     if(seq!==sequence)return;
     const linked=linkedState(state);

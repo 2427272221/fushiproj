@@ -11,7 +11,7 @@ function decodeSpots(raw) {
   return {n,aspect:w/h,x:Float32Array.from(x,u=>(u-minX)/w),y:Float32Array.from(y,v=>(v-minY)/h),
           weights:new Float32Array(raw,n*4,n*16),region,tls,pitch:pitch/w};
 }
-export function showSpace(raw,projection,state){
+export function showSpace(raw,projection,state,DetailScatter){
   const d=decodeSpots(raw);
   // 每个大类先汇总检出数和细胞数。没有显式选择时，定位检出率最高的已注释大类。
   // 切片只有 Tangram 权重。保留各 spot 原值，不把参考队列的检出率当作空间表达。
@@ -90,7 +90,7 @@ export function showSpace(raw,projection,state){
   glass.insertAdjacentHTML('afterend','<i class="spot-target" hidden></i>');
   const opts={space:true,kind:'space',desc:atlas.types[current]+' · 空间权重',foot:'肺鳞癌 · 跨病理探索 · 0 – '+max.toFixed(3),
     tls:true,groups,hint:instruction,tip:i=>`权重 <b>${w[i].toFixed(4)}</b> · ${d.tls[i]?'TLS 候选区内':'TLS 候选区外'}`};
-  graph=new Scatter(d,opts);
+  graph=new DetailScatter(d,opts);
   const locate=$('#locate-tls');
   // 取离候选区几何中心最近的实际 spot。手动定位时复位视窗，不用插值构造权重。
   locate.onclick=()=>{
