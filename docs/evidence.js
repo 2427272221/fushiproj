@@ -1,6 +1,6 @@
 // 仅在进入证据视图时加载。保留 28A 原编号和 26B 的四组分对照。
-import {prepareNetwork} from './network.js?v=47';
-const additions=new Set(['46A','46B']);
+import {prepareNetwork} from './network.js?v=49';
+const additions=new Set(['48A','48B']);
 let resources;
 function style(file){
   const link=document.createElement('link');
@@ -14,14 +14,14 @@ function style(file){
 }
 export async function prepareEvidence(ui){
   resources??=Promise.all([
-    fetch(new URL('./evidence.json?v=47',import.meta.url)).then(r=>{
+    fetch(new URL('./evidence.json?v=49',import.meta.url)).then(r=>{
       if(!r.ok)throw Error('证据表加载失败');
       return r.json();
     }),prepareNetwork(),style('./evidence.css?v=35a'),style('./network.css?v=43')
   ]).catch(e=>{resources=null;throw e});
   const [data,network]=await resources;
   const ids=new Set(data.claims.map(r=>r.id));
-  if(ids.size!==59||data.claims.length!==ids.size||data.negatives.length!==31||data.comparison.length!==9||
+  if(ids.size!==59||data.claims.length!==ids.size||data.negatives.length!==33||data.comparison.length!==9||
      data.claims.some((r,i)=>r.id!=='E'+String(i+1).padStart(2,'0')||!/^[ABC]$/.test(r.grade))||
      data.negatives.some(r=>r.id.split(' ').some(id=>!ids.has(id))))throw Error('证据表不完整');
   return ()=>show({...ui,network},data);
@@ -50,7 +50,7 @@ const destinationLabels={atlas:'图谱',compare:'组成',chord:'通讯',space:'�
 function show({scene,note,heading,safe,routeHref,network},{claims,negatives,comparison}){
   const recentIds=new Set(claims.filter(r=>String(r.tasks).split(' ').some(t=>additions.has(t))).map(r=>r.id));
   const newLimits=negatives.filter(row=>additions.has(row.tasks));
-  heading('证据分级','证据总览　/　更新至 46B',[['结论',claims.length],['阴性与限制',negatives.length],['跨癌种对照',comparison.length+' 格']]);
+  heading('证据分级','证据总览　/　更新至 48B',[['结论',claims.length],['阴性与限制',negatives.length],['跨癌种对照',comparison.length+' 格']]);
   note.textContent='分级反映证据覆盖范围。相对占比下降不能推出绝对细胞数减少。同一队列的重复分析不增加独立样本数。';
   const gradeButtons=grades.map(([id,label,description])=>`
     <button type="button" class="ev-grade" data-grade="${id}" aria-pressed="false">
@@ -66,7 +66,7 @@ function show({scene,note,heading,safe,routeHref,network},{claims,negatives,comp
       <div class="ev-body">
         <p><b>观察</b>${safe(r.evidence)}</p>
         <p><b>边界</b>${safe(r.boundary)}</p>
-        <div>${r.id==='E57'?'<button type="button" data-ref="N30">蛋白限制 N30 ↗</button>':r.id==='E59'?"<a href=\"https://pubmed.ncbi.nlm.nih.gov/36098652/\" target=\"_blank\" rel=\"noopener\">Hao 等 · 摘要 ↗</a>　<a href=\"https://pmc.ncbi.nlm.nih.gov/articles/PMC8873609/\" target=\"_blank\" rel=\"noopener\">微浸润腺癌 · 图 2 ↗</a>":''} 任务 ${safe(r.tasks)} ${link} ${r.id==='E20'?'（历史计时仅涵盖 24A 与其基线）':''}
+        <div>${['E31','E56'].includes(r.id)?'<button type="button" data-ref="N32">签名缺测 N32 ↗</button>':r.id==='E25'?'<button type="button" data-ref="N33">生存预测 N33 ↗</button>':''} ${r.id==='E57'?'<button type="button" data-ref="N30">蛋白限制 N30 ↗</button>':r.id==='E59'?"<a href=\"https://pubmed.ncbi.nlm.nih.gov/36098652/\" target=\"_blank\" rel=\"noopener\">Hao 等 · 摘要 ↗</a>　<a href=\"https://pmc.ncbi.nlm.nih.gov/articles/PMC8873609/\" target=\"_blank\" rel=\"noopener\">微浸润腺癌 · 图 2 ↗</a>":''} 任务 ${safe(r.tasks)} ${link} ${r.id==='E20'?'（历史计时仅涵盖 24A 与其基线）':''}
           ${r.id==='E56'?'<a href="?view=perturb&target=FOXP3">41D · FOXP3 扰动 ↗</a>':''}
           ${r.id==='E23'?'<a href="?view=map">打开参考映射 ↗</a>':''}
           ${next?`<button type="button" data-ref="${next}">后续复核 ${next} ↗</button>`:''}
@@ -95,9 +95,9 @@ function show({scene,note,heading,safe,routeHref,network},{claims,negatives,comp
     </div>
     <section class="network" aria-label="证据网络"></section>
     <section id="ev-claims">
-      <h2>六对样本的 RNA 复核，能说明蛋白也同向吗？</h2>
-      <p class="ev-lead">Leader 肺腺癌子集中，肿瘤侧 Treg 在 6/6 对中相对升高，B 谱系在 5/6 对中相对升高，NK 在 5/6 对中相对降低。三项 BH q 均为 0.09375。缺少逐细胞的抗体与组织标签计数，蛋白方向仍不可估。</p>
-      <p class="ev-update"><b>补充 1 条备注、新增 1 条文献对照和 2 条限制</b>两项 BCR 研究方向相反。现有资料不能判定候选 TLS 内的克隆扩增。<br><button type="button" data-ref="E57">RNA 复核 E57 ↗</button>　<button type="button" data-ref="N30">蛋白缺测 N30 ↗</button>　<button type="button" data-ref="E59">文献分歧 E59 ↗</button>　<button type="button" data-ref="N31">克隆缺测 N31 ↗</button></p>
+      <h2>免疫评分能改善生存预测吗？</h2>
+      <p class="ev-lead">在 462 例肺腺癌中，临床模型加入七基因评分后，校正后的 C-index 由 0.66063 变为 0.65916。增量为 −0.00147，未见稳定改善。</p>
+      <p class="ev-update"><b>本批新增 2 条限制，59 条结论分级不变</b>生存模型做了内部验证。三个靶点缺少可判读的化合物签名，方向仍未知。<br><button type="button" data-ref="N33">生存预测 N33 ↗</button>　<button type="button" data-ref="N32">签名缺测 N32 ↗</button></p>
       <div class="ev-grades" role="group" aria-label="按等级筛选">${gradeButtons}</div>
       <div class="ev-tools">
         <label>查找结论<input type="search" placeholder="编号、基因或关键词" autocomplete="off"></label>
@@ -109,7 +109,7 @@ function show({scene,note,heading,safe,routeHref,network},{claims,negatives,comp
     </section>
     <section id="ev-negative" hidden>
       <h2>哪些问题仍没有答案？</h2>
-      <p class="ev-lead">本批保留 9 项蛋白一致性和 4 项克隆终点为 NA。点「只看新增」查看每项缺少的测量。</p>
+      <p class="ev-lead">48A 缺少可比较的化合物签名，48B 的预测增益未获支持。两项依据不同，可分别查看原始判断。</p>
       ${negative}
     </section>
     <section id="ev-cross" hidden>
@@ -127,7 +127,7 @@ function show({scene,note,heading,safe,routeHref,network},{claims,negatives,comp
       <button type="button" data-ref="E45">回看 E45 · 正常基线 ↗</button>
       <button type="button" data-ref="E57">另看 E57 · 肺腺癌三队列 ↗</button>
     </section>
-    <div class="ev-end"><span>28A 分级口径　/　26B 跨癌种对照　/　30A–32C、34A–34C、37A–38C、41A–41C、44A–44C、46A–46B 补充复核 · pub.kk</span><button type="button" data-top>返回章节目录 ↑</button></div>
+    <div class="ev-end"><span>28A 分级口径　/　26B 跨癌种对照　/　30A–32C、34A–34C、37A–38C、41A–41C、44A–44C、46A–46B、48A–48B 补充复核 · pub.kk</span><button type="button" data-top>返回章节目录 ↑</button></div>
   </div>`;
   const root=scene.querySelector('.ev');
   const all=q=>[...root.querySelectorAll(q)];
@@ -137,7 +137,7 @@ function show({scene,note,heading,safe,routeHref,network},{claims,negatives,comp
   const net=network(root.querySelector('.network'),{claims,negatives,safe,select(mode){
     grade=mode==='B'&&grade!=='B'?'B':'';
     input.value='';
-    section(mode==='N'&&partKey!=='negative'?'negative':'claims');
+    section(mode==='new'&&!latest||mode==='N'&&(partKey!=='negative'||latest)?'negative':'claims');
     setRecent(mode==='new'&&!latest);
   }});
   function syncNetwork(){
@@ -188,10 +188,10 @@ function show({scene,note,heading,safe,routeHref,network},{claims,negatives,comp
     const b=e.target.closest('button');
     if(!b)return;
     const {grade:g,part,ref}=b.dataset;
-    if(part)section(part);
+    if(part){if(part!=='negative'&&latest)setRecent(false);section(part)}
     if(b===recent){
       grade=input.value='';
-      setRecent(!latest);
+      if(!latest)section('negative');setRecent(!latest);
     }
     if(g){grade=grade===g?'':g;filter()}
     if(ref||b.hasAttribute('data-clear')){

@@ -489,7 +489,7 @@ async function chordView(state){
 }
 // 在路由完成序号检查后再操作 DOM，快速切页时不覆盖新视图。
 async function evidenceView(){
-  const {prepareEvidence}=await import('./evidence.js?v=47');
+  const {prepareEvidence}=await import('./evidence.js?v=49');
   return prepareEvidence({scene,note,heading,safe,routeHref});
 }
 async function spaceView(state,seq) {

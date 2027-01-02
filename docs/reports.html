@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>证据报告 · 59 条结论与 31 条限制 · pub.kk</title><link rel="icon" href="icon.svg">
+<title>证据报告 · 59 条结论与 33 条限制 · pub.kk</title><link rel="icon" href="icon.svg">
 <style>
 *{box-sizing:border-box}body{background:#1b1a21;color:#f6eddd;font:16px/1.9 system-ui;margin:0 auto;width:min(90%,46em);overflow-wrap:anywhere}
 h1,h2{font-family:serif;line-height:1.55}h1{font-size:clamp(23px,4vw,36px)}h2{font-size:clamp(19px,3.2vw,27px)}
 a{color:#f3c680}article{padding:2em 0;border-top:1px solid #e2c69742;scroll-margin-top:10px}article:target{border-color:#f3c680}
 small{color:#94cec6}p{color:#ded9cf}header,footer{padding:2em 0}
-</style></head><body><header>LUAD ATLAS　/　pub.kk<h1>证据报告</h1>59 条结论与 31 条阴性及限制。更新至任务 46B。等级表示证据覆盖范围。重复测量同一队列不增加独立样本数。</header>
+</style></head><body><header>LUAD ATLAS　/　pub.kk<h1>证据报告</h1>59 条结论与 33 条阴性及限制。更新至任务 48B。等级表示证据覆盖范围。重复测量同一队列不增加独立样本数。</header>
 <article id="E01"><small>E01　/　A 级 · 单细胞、组织 RNA、蛋白　/　任务 7 8 14 17 24C 25C</small><h2>肺腺癌中调节性相对细胞毒信号偏高</h2><p>10/10 对 ln(Treg/NK) 上移，独立 23 对 Treg 与 NK 方向复现。CPTAC 七基因 RNA 差分 100/101 对升高，蛋白替代分数 77/81 对升高</p><p>推断边界　只对相对方向分级。蛋白面板 80/81 对两侧都降，不能推断 Treg 蛋白上升、NK 绝对数或杀伤力</p><a href="./?view=evidence#ev-E01">返回证据页 ↗</a></article>
 <article id="E02"><small>E02　/　A 级 · 单细胞、组织 RNA、蛋白　/　任务 8 14 17 25C</small><h2>细胞毒相关信号在肿瘤侧偏低</h2><p>两个肺队列 NK 相对减少。TCGA 58 对细胞毒签名差中位数 -0.847，CPTAC 101 对 PRF1、NCAM1 蛋白差 -4.989、-2.875</p><p>推断边界　组织读出混合 NK 和细胞毒 T。测量尺度不同，只对方向作对照，和 E01 有重叠</p><a href="./?view=evidence#ev-E02">返回证据页 ↗</a></article>
 <article id="E03"><small>E03　/　B 级 · 方法与数据　/　任务 0 1 2 3</small><h2>主图谱的纳入范围</h2><p>环境自检 PBMC 2700 × 32738。GSE131907 16 人 26 份，100217 个细胞经 QC 留 96699 个、29634 基因，3000 个高变基因</p><p>推断边界　筛选和回收影响构成。细胞数不能充当独立患者数</p><a href="./?view=evidence#ev-E03">返回证据页 ↗</a></article>
@@ -97,4 +97,6 @@ small{color:#94cec6}p{color:#ded9cf}header,footer{padding:2em 0}
 <article id="N29"><small>N29　/　阴性与限制 · 数据边界　/　任务 44B</small><h2>能用 RNA velocity 确认 CD8 拟时序的演化方向吗？</h2><p>核查的 GSE131907 公开材料缺少逐细胞的已剪接和未剪接双层计数，原始 FASTQ 受控。未运行 RNA velocity 或 CellRank。</p><p>10 对中有 8 对肿瘤侧 CD8 候选细胞的 DPT 中位数较低。配对差中位数为 −0.11988，双侧精确符号秩检验 p = 0.02734。</p><p>推断边界　总 UMI 无法还原剪接状态。DPT 比较的是表达状态的位置，不能确定细胞转化方向或命运概率。</p><a href="./?view=evidence#ev-N29">返回证据页 ↗</a></article>
 <article id="N30"><small>N30　/　阴性与限制 · 数据边界　/　任务 46A</small><h2>有配对 CITE-seq 文库，为什么表面蛋白仍未验证？</h2><p>Leader 的 8 对非小细胞肺癌样本中有 6 对肺腺癌。归档资料缺逐细胞抗体标签（ADT）和样本哈希标签（HTO）计数，各批次面板覆盖也未核实。</p><p>无法把混合文库中的细胞分回两侧并按蛋白划门。Treg（CD25 高、CD127 低）、NK（CD56⁺、CD16±）和 B（CD19⁺）的蛋白方向均为 NA，与三队列的 9 项一致性均不可估。</p><p>推断边界　缺测不能算作方向相反或组间无差异。6 对 RNA 复核和组织蛋白替代指标都不能代替单细胞表面蛋白门控。</p><a href="./?view=evidence#ev-N30">返回证据页 ↗</a></article>
 <article id="N31"><small>N31　/　阴性与限制 · 数据边界　/　任务 46B</small><h2>能比较肿瘤与邻近肺的 Treg 和 B 细胞克隆扩增吗？</h2><p>Leader 可核实 3 对 TCR 文库，仅 1 对肺腺癌。BCR 试剂盒标注不能确认已有克隆表。所查档案中未取得能关联患者、组织侧、目标细胞与克隆的记录。</p><p>Treg 内 TCR 和 B 细胞内 BCR 的扩增细胞比例与 Shannon 多样性共 4 项均为 NA。扩增组内的 Treg 占比不能反推 Treg 内扩增率。</p><p>推断边界　不能把缺测写成零扩增。受体基因表达、文献方向和空间聚集都不能替代克隆归属或确证成熟 TLS。</p><a href="./?view=evidence#ev-N31">返回证据页 ↗</a></article>
+<article id="N32"><small>N32　/　阴性与限制 · 数据边界　/　任务 48A</small><h2>LINCS / CMap 能否判定三个靶点的扰动签名方向？</h2><p>未取得能关联化合物、细胞背景和对照的表达谱。IL10、IL10RA、TBX21 的签名数、NK 杀伤和 Treg 抑制相关方向均为 NA。</p><p>SCH-708980 的抑制注释与拟议的 IL10 中和方向相符，Pegilodecakin 的受体激动作用与拟议阻断方向相反。两项都是药理注释。26C 的研究排序保持不变。</p><p>推断边界　缺测不能解释为无效或反向签名。TBX21 调控集变化不能替代药物扰动数据，表达变化也不能证明免疫细胞功能改变。</p><a href="./?view=evidence#ev-N32">返回证据页 ↗</a></article>
+<article id="N33"><small>N33　/　阴性与限制 · 未过门槛　/　任务 48B</small><h2>加入七基因免疫评分，能改善总生存预测吗？</h2><p>TCGA-LUAD 462 例、164 例死亡。校正分期、吸烟史、年龄和性别后，每升高 1 SD 的 HR 为 0.930（95% CI 0.795–1.088，p = 0.364）。2,000 次配对重抽样校正后，C-index 从 0.66063 变为 0.65916，增量 −0.00147。</p><p>未见稳定的区分度增益。3 年预测生存率最高组，袋外平均预测 78.2%，观察 70.7%，高估约 7.6 个百分点。</p><p>推断边界　与 24C 病例重叠，属于探索性内部验证。不能断言评分有保护作用、一定无效或使模型变差。列线图不能直接用于个体决策。</p><a href="./?view=evidence#ev-N33">返回证据页 ↗</a></article>
 <footer>GSE131907　·　pub.kk</footer></body></html>
