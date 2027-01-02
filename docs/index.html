@@ -414,20 +414,6 @@ header .plain:hover,.repo:hover,nav a:hover,footer a:hover{text-decoration:under
   <dialog id="guide" aria-labelledby="guide-title">
     <div class="modalHead"><h2 id="guide-title">项目说明与证据边界</h2><button class="icon" aria-label="关闭说明" id="close"><i data-icon="close"></i></button></div>
     <div class="prose">
-      <p>这张图谱展示肺腺癌肿瘤与远端正常肺的细胞组成。GSE131907 共 16 位患者、26 份样本，质控后保留 96,699 个细胞。图谱采用 30 个主成分、Harmony 校正与 Leiden 0.8 聚类。</p>
-      <h3>如何读这六个视图</h3>
-      <p><b>证据分级</b> 汇总 58 条结论与 29 条阴性及限制，按证据覆盖范围分级。「只看新增」在结论中显示 44C 的条件性关联，在阴性与限制中显示 44A、44B 的数据边界。跨癌种表按四组分计算 ΔCLR，不能与全图谱 16 类效应或原始占比直接换算。</p>
-      <p><b>UMAP</b> 中每个点代表一个细胞，邻近表示转录特征相似。簇 3 混有 NK 与细胞毒 T，簇 5 的肿瘤上皮身份需验证。簇 23–25 的 104 个细胞单列待复核。</p>
-      <p><b>组成对比</b> 以 10 对手术样本为单位，比较捕获细胞的相对比例。7 项变化通过校正且在两套敏感性分析中同向。配对线只连接两侧汇总中位数。相对占比下降不能推出绝对细胞数减少。</p>
-      <p><b>基因查询</b> 显示每万 UMI 归一化后取 log1p 的表达。检出指原始 UMI 大于零，均值包含零值。未检出也可能受测序深度影响。</p>
-      <p><b>空间投影</b> 交互图展示肺鳞癌片的模型权重，不能直接读作细胞比例。图下对照两张切片的实测 RNA。肺腺癌片未复现肺鳞癌片的巨噬与 Treg 共定位强度。B 谱系聚集区仍需病理复核。</p>
-      <p><b>通讯弦图</b> 汇总巨噬细胞与四类接收细胞的表达证据。LIANA 排名未做置换。另对表达分数做置换检验，7 条展示方向的肿瘤池富集 q 均约 0.00022，患者配对差异 q 均为 0.312。两类检验分别校正 81 个方向，不能据此推断受体结合或通路活性。HLA-E 接收端是 NK / 细胞毒 T 混合簇，不能外推到单一 NK 亚群。</p>
-      <h3>不同队列支持哪些方向？</h3>
-      <p>在统一的四组分分析中，原队列 10 对与独立队列 GSE154826 的 23 对均显示 Treg、B 谱系相对增加，NK 相对减少。He 队列的 5 对患者中，三项中位数同向，但双侧精确检验最小 p 为 0.0625，仅支持方向。TCGA-LUAD 的 509 例肿瘤与 59 份正常组织相比，Treg 和 B 谱系签名偏高，细胞毒淋巴签名偏低。bulk 信号无法分开 NK 和细胞毒 T 的贡献。</p>
-      <p>突变关联中，KEAP1 突变组 Treg 签名较低、EGFR 突变组细胞毒签名较低，均通过校正。STK11 的三项签名方向符合预期，KRAS 的三项均与预设相反，这六项都未通过校正。</p>
-      <p>496 例生存分析中，Treg 签名高组生存曲线较高。该签名可能同时反映免疫活跃的肿瘤环境。分析未校正分期等混杂因素，不能推断保护效应或独立预后价值。</p>
-      <div class="links"><a href="https://github.com/2427272221/lung-immune-atlas/blob/main/notes/14_replication.md" target="_blank" rel="noopener">独立队列复现 ↗</a><a href="https://github.com/2427272221/lung-immune-atlas/blob/main/notes/17_tcga_bridge.md" target="_blank" rel="noopener">TCGA 互证 ↗</a><a href="https://github.com/2427272221/lung-immune-atlas" target="_blank" rel="noopener">GitHub 仓库 ↗</a></div>
-      <p class="quiet">pub.kk · 网页仅提供汇总和去标识化的图谱数据，不含患者明细、样本编号或条码。</p>
       <p id="timing" class="quiet" hidden></p>
     </div>
   </dialog>
@@ -467,7 +453,7 @@ header .plain:hover,.repo:hover,nav a:hover,footer a:hover{text-decoration:under
       finally { if (!box.open && !box.dataset.deferred) box.remove() }
     })(document.getElementById('signature'));
   </script>
-<script data-entry="45">
+<script data-entry="47">
 'use strict';
 // 页面只从同源静态目录读取数据。切换视图会销毁旧画布，并屏蔽迟到的异步结果。
 const $ = (q, root = document) => root.querySelector(q);
@@ -499,7 +485,11 @@ $$('[data-icon]').forEach(i=>i.outerHTML=icon(i.dataset.icon));
 const tool = (key,text)=>`<button class="icon" data-act="${key}" aria-label="${text}" title="${text}">${icon(key)}</button>`;
 const dot = color=>`<span class="dot" style="--dot:${color}"></span>`;
 const sw = (label,on=true)=>`<label class="switch"><input type="checkbox" ${on?'checked':''}><span></span>${label}</label>`;
-$('#about').onclick=()=>$('#guide').showModal();
+$('#about').onclick=()=>{
+  const timing=$('#timing');
+  if(!timing.previousElementSibling)timing.insertAdjacentHTML('beforebegin',"<p>这张图谱展示肺腺癌肿瘤与远端正常肺的细胞组成。GSE131907 共 16 位患者、26 份样本，质控后保留 96,699 个细胞。图谱采用 30 个主成分、Harmony 校正与 Leiden 0.8 聚类。</p>\n      <h3>如何读这六个视图</h3>\n      <p><b>证据分级</b> 汇总 59 条结论与 31 条阴性及限制，按证据覆盖范围分级。「只看新增」在结论中显示 46A 的 RNA 复核备注与 46B 的文献分歧，在阴性与限制中显示蛋白和克隆缺测。跨癌种表按四组分计算 ΔCLR，不能与全图谱 16 类效应或原始占比直接换算。</p>\n      <p><b>UMAP</b> 中每个点代表一个细胞，邻近表示转录特征相似。簇 3 混有 NK 与细胞毒 T，簇 5 的肿瘤上皮身份需验证。簇 23–25 的 104 个细胞单列待复核。</p>\n      <p><b>组成对比</b> 以 10 对手术样本为单位，比较捕获细胞的相对比例。7 项变化通过校正且在两套敏感性分析中同向。配对线只连接两侧汇总中位数。相对占比下降不能推出绝对细胞数减少。</p>\n      <p><b>基因查询</b> 显示每万 UMI 归一化后取 log1p 的表达。检出指原始 UMI 大于零，均值包含零值。未检出也可能受测序深度影响。</p>\n      <p><b>空间投影</b> 交互图展示肺鳞癌片的模型权重，不能直接读作细胞比例。图下对照两张切片的实测 RNA。肺腺癌片未复现肺鳞癌片的巨噬与 Treg 共定位强度。B 谱系聚集区仍需病理复核。</p>\n      <p><b>通讯弦图</b> 汇总巨噬细胞与四类接收细胞的表达证据。LIANA 排名未做置换。另对表达分数做置换检验，7 条展示方向的肿瘤池富集 q 均约 0.00022，患者配对差异 q 均为 0.312。两类检验分别校正 81 个方向，不能据此推断受体结合或通路活性。HLA-E 接收端是 NK / 细胞毒 T 混合簇，不能外推到单一 NK 亚群。</p>\n      <h3>不同队列支持哪些方向？</h3>\n      <p>在统一的四组分分析中，原队列 10 对与独立队列 GSE154826 的 23 对均显示 Treg、B 谱系相对增加，NK 相对减少。He 队列的 5 对患者中，三项中位数同向，但双侧精确检验最小 p 为 0.0625，仅支持方向。TCGA-LUAD 的 509 例肿瘤与 59 份正常组织相比，Treg 和 B 谱系签名偏高，细胞毒淋巴签名偏低。bulk 信号无法分开 NK 和细胞毒 T 的贡献。</p>\n      <p>突变关联中，KEAP1 突变组 Treg 签名较低、EGFR 突变组细胞毒签名较低，均通过校正。STK11 的三项签名方向符合预期，KRAS 的三项均与预设相反，这六项都未通过校正。</p>\n      <p>496 例生存分析中，Treg 签名高组生存曲线较高。该签名可能同时反映免疫活跃的肿瘤环境。分析未校正分期等混杂因素，不能推断保护效应或独立预后价值。</p>\n      <div class=\"links\"><a href=\"https://github.com/2427272221/lung-immune-atlas/blob/main/notes/14_replication.md\" target=\"_blank\" rel=\"noopener\">独立队列复现 ↗</a><a href=\"https://github.com/2427272221/lung-immune-atlas/blob/main/notes/17_tcga_bridge.md\" target=\"_blank\" rel=\"noopener\">TCGA 互证 ↗</a><a href=\"https://github.com/2427272221/lung-immune-atlas\" target=\"_blank\" rel=\"noopener\">GitHub 仓库 ↗</a></div>\n      <p class=\"quiet\">pub.kk · 网页仅提供汇总和去标识化的图谱数据，不含患者明细、样本编号或条码。</p>");
+  $('#guide').showModal();
+};
 $('#close').onclick=()=>$('#guide').close();
 $('#guide').onclick=e=>{if(e.target===$('#guide')) $('#guide').close()};
 const scene = $('#scene'), note = $('#note');
@@ -704,7 +694,10 @@ function drawStars(ctx,d,groups,palette,ratio,l,t,sx,sy,focus,overlay=false){
   // 封面及无选中项的星图走同一混色公式。选中、悬停和叠加仍用下方 JS。
   if(raster&&!bright&&!overlay&&d.n>0){
     try{
-      const n=d.n,pal=(9*n+3)&~3,offset=pal+256*4;
+      const n=d.n,pal=(9*n+3)&~3;
+      const warm=preparedField?.pixels===w*h&&preparedField.memory===raster.memory.buffer&&preparedCoords?.x===d.x;
+      const offset=warm?preparedField.start:pal+256*4;
+      preparedField=null;
       const buf=scratch(offset+4*w*h);
       // 只有首次使用未改变的解码坐标时才复用。缩放、切图和其它数据沿用原来的复制路径。
       if(preparedCoords?.x!==d.x||preparedCoords.y!==d.y){
@@ -715,7 +708,7 @@ function drawStars(ctx,d,groups,palette,ratio,l,t,sx,sy,focus,overlay=false){
       new Uint8Array(buf,8*n,n).set(groups);
       new Uint32Array(buf,pal,256).fill(0).set(rgb);
       const image=new Uint32Array(buf,offset,w*h);
-      image.fill(pack(0x1b1a21));
+      if(!warm)image.fill(pack(0x1b1a21));
       raster.draw(n,pal,offset,w,h,l,t,sx,sy,ratio,power);
       // 绘制完成后直接读取内存中的 RGBA 像素，避免分配并复制第二份整幅图像。
       ctx.putImageData(new ImageData(new Uint8ClampedArray(buf,offset,4*w*h),w,h),0,0);
@@ -949,7 +942,7 @@ const anchorSets={};
 const anchorsCached=key=>anchorSets[key]??(anchorSets[key]=anchors(key));
 async function atlasView(state,seq) {
   if(document.body.classList.contains('cover'))return ()=>showAtlas(state);
-  const mod=await import('./explore.js?v=45');
+  const mod=await import('./explore.js?v=47');
   const projection=state.gene?await mod.loadGeneProjection(state.gene,seq):null;
   if(seq!==sequence)return;
   return ()=>mod.exploreAtlas(state,projection);
@@ -958,6 +951,7 @@ const coverMarkup=`<a class="plate" href="?view=atlas" aria-label="进入单细�
       <canvas aria-label="96,699 个细胞的 UMAP 星图"></canvas>
     </a><span class="figure-id">FIG. 01　/　UMAP</span>`;
 // 在分片到达前完成封面的排版和画布申请，按实际 CSS 尺寸复核后再画全部点与标签。
+let preparedField;
 function prepareCover(){
   scene.insertAdjacentHTML("beforeend",coverMarkup);
   const plate=scene.querySelector(".plate"),el=plate.querySelector("canvas");
@@ -970,12 +964,21 @@ function prepareCover(){
     const pixels=el.width*el.height;
     metadata.then(({n})=>{
       if(raster&&pixels<=5000000){
-        try{scratch(((9*n+3)&~3)+1024+4*pixels)}catch{/* 绘制时仍会检查实际尺寸。 */}
+        try{
+          const start=(((5*n+35)&~3)+11*n+3)&~3;
+          const memory=scratch(start+4*pixels);
+          new Uint32Array(memory,start,pixels).fill(0xff211a1b);
+          preparedField={start,memory,pixels};
+        }catch{preparedField=null}
       }
     });
   }
   const ctx=el.getContext("2d",{alpha:false,willReadFrequently:true});
-  if(ctx){ctx.font=(w<500?"11":"13")+'px "Microsoft YaHei",sans-serif';ctx.measureText("巨噬细胞")}
+  if(ctx){
+    ctx.fillStyle='#1b1a21';
+    ctx.fillRect(0,0,el.width,el.height);
+    ctx.font=(w<500?"11":"13")+'px "Microsoft YaHei",sans-serif';for(const label of ["巨噬细胞","Treg","AT2","NK / T","B 谱系"])ctx.measureText(label);
+  }
 }
 function showAtlas() {
   if(document.body.classList.contains('cover')){
@@ -994,7 +997,7 @@ async function detailView(state,seq){
     const page=state.view==='map'?import('./map.js?v=43'):import('./perturb.js?v=43');
     return (await page).prepare({scene,heading,note,atlas,cells,starTypes,clusterMedians,safe});
   }
-  const mod=await import('./explore.js?v=45');
+  const mod=await import('./explore.js?v=47');
   return mod[state.view+'View'](state,seq);
 }
 // 20A · 仅桌面精细指针启用。换视图、离开窗口或更改系统偏好时立即撤掉临时状态。

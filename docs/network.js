@@ -1,11 +1,11 @@
 // 手工排布主题区域。布局不表示效应量、显著性或节点强弱。
 const topics=[
- ['组成与复现','E01 E02 E05 E06 E13 E24 E30 E36 E45 E57 N07 N13 N22'],
+ ['组成与复现','E01 E02 E05 E06 E13 E24 E30 E36 E45 E57 N30 N07 N13 N22'],
  ['注释与邻域','E03 E04 E12 E16 E21 E23 E27 E39 E44 E53 N14 N16 N21 N26'],
  ['稳健性与工具','E20 E46 E47 E48 E49 E50 E54 E55 N09 N23'],
  ['通讯与调控','E07 E08 E09 E15 E22 E26 E31 E37 E41 E43 E52 E56 N27 N28'],
  ['检验边界','N01 N02 N03 N10 N11 N18 N20 N25 N29'],
- ['空间与受体','E10 E11 E29 E32 E33 E40 E51 N12 N17 N24'],
+ ['空间与受体','E10 E11 E29 E59 N31 E32 E33 E40 E51 N12 N17 N24'],
  ['跨组学与结局','E14 E17 E18 E19 E25 E28 E34 E35 E38 E42 E58 N04 N05 N06 N08 N15 N19']
 ];
 const categories=['共享数据','共享方法','互证'];
@@ -13,7 +13,7 @@ const links=id=>id==='N27'?'<a href="?view=perturb&target=IL10RA">41D · 查看 
   id==='E56'?'<a href="?view=perturb&target=FOXP3">41D · 查看 FOXP3 扰动 ↗</a>':
   id==='E23'?'<a href="?view=map">返回参考映射 ↗</a>':'';
 export async function prepareNetwork(){
-  const response=await fetch(new URL('edges.csv?v=45',import.meta.url));
+  const response=await fetch(new URL('edges.csv?v=47',import.meta.url));
   if(!response.ok)throw Error('边表读取失败');
   const edges=(await response.text()).trim().split(/\r?\n/).slice(1).map(row=>row.split(','));
   return (host,ctx)=>render(host,ctx,edges);
@@ -25,10 +25,10 @@ function render(host,{claims,negatives,safe,select},edges){
     records.set(id,{id,title:r.test,grade:'N',body:r.result,meaning:r.means,limit:r.does_not_mean,tasks:r.tasks||r.id});
   });
   const order=topics.flatMap(t=>t[1].split(' '));
-  if(new Set(order).size!==87||order.length!==87||order.some(k=>!records.has(k))||edges.some(([a,b,r])=>!records.has(a)||!records.has(b)||!categories.includes(r)))throw Error('网络索引不匹配');
+  if(new Set(order).size!==90||order.length!==90||order.some(k=>!records.has(k))||edges.some(([a,b,r])=>!records.has(a)||!records.has(b)||!categories.includes(r)))throw Error('网络索引不匹配');
   const q=s=>host.querySelector(s);
   host.innerHTML=`<div class="net-head"><h2>证据网络</h2><span class="net-count" aria-live="polite"></span>
-     <a download href="nodes.csv?v=45">下载节点表 ↓</a><a download href="edges.csv?v=45">下载边表 ↓</a></div>
+     <a download href="nodes.csv?v=47">下载节点表 ↓</a><a download href="edges.csv?v=47">下载边表 ↓</a></div>
     <div class="net-options" role="group" aria-label="证据网络筛选">
       <button data-filter="all">全部</button><button data-filter="B">只看 B 级</button>
       <button data-filter="N">只看阴性</button><button data-filter="new">只看新增</button>
@@ -37,7 +37,7 @@ function render(host,{claims,negatives,safe,select},edges){
       <span>— 共享数据</span><span>┄ 共享方法</span><span>═ 互证</span></div>
     <div class="net-body"><div class="net-field"><div class="net-draw"></div><div class="net-list" aria-label="证据节点列表"></div></div>
     <div class="net-reading" aria-live="polite"></div></div>
-    <p class="net-foot">选中编号查看依据。线条表示资料或方法上的联系，互证也包括反例与复核，不代表独立重复或因果方向。阴性节点只连相关结论，单独筛选时不显示跨组边。</p>`;
+    <p class="net-foot">选中编号查看依据。线条表示资料或方法上的联系，互证也包括反例与复核，不代表独立重复或因果方向。筛选后只显示两端都在图中的边。N30 与 N31 共享文库目录，缺失的测量不同。</p>`;
   let selected='E01',active=new Set(),visible=[],connections=[];
   const node=(id,loc='')=>{
     const r=records.get(id);
@@ -56,7 +56,7 @@ function render(host,{claims,negatives,safe,select},edges){
     q('.net-reading').innerHTML=`<div class="net-code" data-tier="${r.grade}">${r.id}　/　${r.grade==='N'?'阴性与限制':r.grade+' 级'}　·　${safe(r.tasks)}</div>
       <h3 tabindex="-1">${safe(r.title)}</h3><p>${safe(r.body)}</p>
       ${r.meaning?'<p>'+safe(r.meaning)+'</p>':''}<p class="net-limit">${safe(r.limit)}</p>
-      <div class="net-actions"><a href="reports.html?v=45#${id}" target="_blank" rel="noopener">阅读报告 ↗</a>
+      <div class="net-actions"><a href="reports.html?v=47#${id}" target="_blank" rel="noopener">阅读报告 ↗</a>
       <button type="button" data-ref="${id}">定位原文 ↓</button>${links(id)}</div>
       <div class="net-peers"><strong>关联依据 · ${around.length}</strong>
       ${around.map(([a,b,kind,why])=>{
@@ -75,10 +75,10 @@ function render(host,{claims,negatives,safe,select},edges){
     const limit=part==='negative';
     for(const b of host.querySelectorAll('[data-filter]')){
       const k=b.dataset.filter;
-      const on=k==='B'?!limit&&grade==='B':k==='N'?limit:k==='new'?latest:ids.length===87;
+      const on=k==='B'?!limit&&grade==='B':k==='N'?limit:k==='new'?latest:ids.length===90;
       b.setAttribute('aria-pressed',String(on));
     }
-    q('.net-count').textContent=ids.length+' / 87 节点　·　'+connections.length+' 条边';
+    q('.net-count').textContent=ids.length+' / 90 节点　·　'+connections.length+' 条边';
     const draw=q('.net-draw'),list=q('.net-list');
     if(!ids.length){draw.innerHTML=list.innerHTML='';q('.net-reading').textContent='没有匹配节点。请更换筛选条件。';return}
     // 大屏按主题分栏并将节点错开。小屏只提供原生按钮列表。
